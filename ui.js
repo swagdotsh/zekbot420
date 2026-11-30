@@ -1,3 +1,5 @@
+const { MessageFlags } = require('discord.js');
+
 const EMOJI = {
     smirk: '<:smirk2:1498272372539785286>',
     loading: '<a:spinbot420:1498959085427490937>',
@@ -38,4 +40,9 @@ function showLoadingOnDefer(interaction, defaultText = 'Working on it...') {
     return interaction;
 }
 
-module.exports = { EMOJI, emojiUrl, ok, fail, loading, showLoadingOnDefer };
+function respond(interaction, result, { ephemeral = false } = {}) {
+    if (result.error) return interaction.reply({ content: result.error, flags: MessageFlags.Ephemeral });
+    return interaction.reply(ephemeral ? { ...result, flags: MessageFlags.Ephemeral } : result);
+}
+
+module.exports = { EMOJI, emojiUrl, ok, fail, loading, showLoadingOnDefer, respond };

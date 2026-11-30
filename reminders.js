@@ -1,3 +1,4 @@
+const { UNIT_MS } = require('./duration');
 const { sql } = require('./db');
 const { createDueScheduler, notifyDue } = require('./dueScheduler');
 
@@ -5,14 +6,6 @@ const BATCH_SIZE = 50;
 const MAX_ACTIVE_PER_USER = 25;
 const MAX_AHEAD_MS = 5 * 365 * 24 * 60 * 60 * 1000;
 const MAX_REASON_LENGTH = 1000;
-
-const UNIT_MS = {
-    s: 1000,
-    m: 60 * 1000,
-    h: 60 * 60 * 1000,
-    d: 24 * 60 * 60 * 1000,
-    w: 7 * 24 * 60 * 60 * 1000,
-};
 
 async function initRemindersDB() {
     await sql`
