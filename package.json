@@ -1,6 +1,6 @@
 {
   "name": "zekbot420",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Your favorite Discord's bot free and open-source alternative.",
   "main": "index.js",
   "scripts": {
