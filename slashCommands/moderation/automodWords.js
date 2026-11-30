@@ -1,5 +1,3 @@
-const fs = require('fs/promises');
-const path = require('path');
 const {
     ActionRowBuilder,
     AutoModerationActionType,
@@ -15,7 +13,8 @@ const {
 } = require('discord.js');
 const automodProfile = require('./_automodProfile');
 const automodSpam = require('./_automodSpam');
-const { DATA_DIR: PROJECT_DATA_DIR } = require('../../paths');
+const { parseKeywords, getKeywordValidationError } = require('./_automodUtils');
+const { readModlogConfig } = require('../../features/modlogConfig');
 
 const RULE_NAME = 'zekbot420 AutoMod Keywords';
 const LEGACY_TIMEOUT_RULE_NAME = 'zekbot420 AutoMod Keyword Timeout';
@@ -23,53 +22,7 @@ const MODAL_ID = 'zekbot-automod-words';
 const WORDS_INPUT_ID = 'words';
 const TIMEOUT_INPUT_ID = 'timeout-minutes';
 const ALERT_MODS_INPUT_ID = 'alert-mods';
-const MAX_KEYWORDS = 1000;
-const MAX_KEYWORD_LENGTH = 60;
 const MAX_TIMEOUT_MINUTES = 28 * 24 * 60;
-
-function modlogPath(guildId) {
-    return path.join(PROJECT_DATA_DIR, String(guildId), 'modlog.json');
-}
-
-async function getModlogChannelId(guildId) {
-    try {
-        const content = await fs.readFile(modlogPath(guildId), 'utf8');
-        return JSON.parse(content)?.channelId ?? null;
-    } catch {
-        return null;
-    }
-}
-
-/**
- * Accepts comma-separated words and quoted phrases, for example:
- * spam, "bad phrase", scam
- */
-function parseKeywords(input) {
-    const keywords = [];
-    const matcher = /"([^"\r\n]*)"|([^,"]+)/g;
-    let match;
-
-    while ((match = matcher.exec(input)) !== null) {
-        const keyword = (match[1] ?? match[2]).trim();
-        if (keyword) keywords.push(keyword);
-    }
-
-    return [...new Set(keywords)];
-}
-
-function getKeywordValidationError(keywords) {
-    if (!keywords.length) return 'Enter at least one word or phrase.';
-    if (keywords.length > MAX_KEYWORDS) {
-        return `Discord AutoMod supports up to ${MAX_KEYWORDS} keywords in one rule.`;
-    }
-
-    const tooLong = keywords.find((keyword) => keyword.length > MAX_KEYWORD_LENGTH);
-    if (tooLong) {
-        return `Each AutoMod word or phrase must be ${MAX_KEYWORD_LENGTH} characters or fewer. Invalid entry: \`${tooLong}\``;
-    }
-
-    return null;
-}
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -184,7 +137,7 @@ module.exports = {
 
         let modlogChannel = null;
         if (alertModsAnswer === 'yes') {
-            const modlogChannelId = await getModlogChannelId(interaction.guild.id);
+            const modlogChannelId = (await readModlogConfig(interaction.guild.id)).channelId;
             modlogChannel = modlogChannelId
                 ? await interaction.guild.channels.fetch(modlogChannelId).catch(() => null)
                 : null;
