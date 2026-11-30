@@ -293,6 +293,14 @@ for (const slashCommand of loadSlashCommands()) {
     client.slashCommands.set(slashCommand.data.name, slashCommand);
 }
 
+async function startupStep(label, step) {
+    try {
+        await step();
+    } catch (error) {
+        console.error(`Startup step failed (${label}):`, error);
+    }
+}
+
 client.once('clientReady', async () => {
     console.log(`Logged in as ${client.user.tag}`);
     client.user.setActivity('the national football league', {type: 3}); // watching [...]
@@ -301,26 +309,29 @@ client.once('clientReady', async () => {
     syncPerks(client).catch((error) => console.error('Failed to sync booster perks:', error));
     require('./settings').setClient(client);
     if (process.env.DASHBOARD_PORT) dashboardServer = require('./dashboard/server').start(client);
-    await initDB();
-    await initJailDB();
-    await initStickyRoleDB();
-    await initNflDB();
-    await initTtsDB();
-    await initTicketDB();
-    await initRemindersDB();
-    await initAfkDB();
-    await require('./events/giveawayManager').initGiveawayDB();
-    startVcXPLoop(client);
-    startJailExpiryLoop(client);
-    startBirthdayLoop(client);
-    startNflPlayLoop(client);
-    startNbaGameLoop(client);
-    startReminderLoop(client);
-    await restoreManagedChannels(client).catch((error) => console.error('Failed to restore VoiceMaster channels:', error));
-    require('./events/welcoming')(client);
-    require('./events/onJoin')(client);
-    await require('./events/giveawayManager').execute(client); // LOL NO WAY THIS TOOK ME 3 MONTHS TO FIX
-    await handleStickyRoles(client);
+
+    const giveaways = require('./events/giveawayManager');
+    await startupStep('leveling tables', initDB);
+    await startupStep('jail tables', initJailDB);
+    await startupStep('sticky role tables', initStickyRoleDB);
+    await startupStep('sports tables', initNflDB);
+    await startupStep('TTS tables', initTtsDB);
+    await startupStep('ticket tables', initTicketDB);
+    await startupStep('reminder tables', initRemindersDB);
+    await startupStep('AFK tables', initAfkDB);
+    await startupStep('giveaway tables', giveaways.initGiveawayDB);
+
+    await startupStep('voice XP loop', () => startVcXPLoop(client));
+    await startupStep('jail expiry loop', () => startJailExpiryLoop(client));
+    await startupStep('birthday loop', () => startBirthdayLoop(client));
+    await startupStep('NFL play loop', () => startNflPlayLoop(client));
+    await startupStep('NBA game loop', () => startNbaGameLoop(client));
+    await startupStep('reminder loop', () => startReminderLoop(client));
+    await startupStep('VoiceMaster channel restore', () => restoreManagedChannels(client));
+    await startupStep('welcome messages', () => require('./events/welcoming')(client));
+    await startupStep('join handler', () => require('./events/onJoin')(client));
+    await startupStep('giveaways', () => giveaways.execute(client));
+    await startupStep('sticky roles', () => handleStickyRoles(client));
 
     console.log([...client.commands.keys()]);
 });
