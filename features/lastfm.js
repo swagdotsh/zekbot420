@@ -2,10 +2,12 @@ const axios = require('axios');
 const sharp = require('sharp');
 const { sql } = require('../db');
 const { getArtistImage } = require('../spotify');
+const { fetchLimited } = require('../safeFetch');
 const { ordinal } = require('./birthdays');
 
 const API_URL = 'https://ws.audioscrobbler.com/2.0/';
 const COLOR = 0xd51007;
+const MAX_ART_BYTES = 5 * 1024 * 1024;
 const PLACEHOLDER_IMAGE = '2a96cbd8b46e442fc41c2b86b821562f';
 
 const PERIOD_MAP = { week: '7day', month: '1month', year: '12month' };
@@ -53,7 +55,7 @@ async function resolveUsername(explicit, discordId) {
 
 async function recentTrack(username) {
     const data = await api('user.getRecentTracks', { user: username, limit: 1 });
-    const raw = data?.recenttracks?.track?.[0] ?? null;
+    const raw = asList(data?.recenttracks?.track)[0] ?? null;
     return {
         raw,
         track: raw?.name || null,
@@ -220,7 +222,7 @@ function parseQuoted(args, count) {
 async function coverColor(url) {
     if (!url) return COLOR;
     try {
-        const { data } = await axios.get(url, { responseType: 'arraybuffer', timeout: 10000 });
+        const data = await fetchLimited(url, { maxBytes: MAX_ART_BYTES, timeoutMs: 10000 });
         const { data: pixels } = await sharp(data).resize(1, 1, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
         return (pixels[0] << 16) | (pixels[1] << 8) | pixels[2];
     } catch (err) {

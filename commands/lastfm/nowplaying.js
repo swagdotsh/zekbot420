@@ -1,10 +1,13 @@
 const { prefixCommand } = require('../../features/lastfmCommands');
 const { nowPlayingEmbed, run } = require('../../features/lastfm');
 
-const SUBCOMMANDS = {
-    connect: './linklastfm', login: './linklastfm', link: './linklastfm',
-    disconnect: './disconnectfm', logout: './disconnectfm', unlink: './disconnectfm',
-};
+const linkLastfm = require('./linklastfm');
+const disconnectFm = require('./disconnectfm');
+
+const SUBCOMMANDS = new Map([
+    ...['connect', 'login', 'link'].map((name) => [name, linkLastfm]),
+    ...['disconnect', 'logout', 'unlink'].map((name) => [name, disconnectFm]),
+]);
 
 const nowPlaying = prefixCommand({
     name: 'nowplaying',
@@ -20,7 +23,7 @@ const nowPlaying = prefixCommand({
 module.exports = {
     ...nowPlaying,
     execute(message, args) {
-        const sub = SUBCOMMANDS[args[0]?.toLowerCase()];
-        return sub ? require(sub).execute(message, args.slice(1)) : nowPlaying.execute(message, args);
+        const sub = SUBCOMMANDS.get(args[0]?.toLowerCase());
+        return sub ? sub.execute(message, args.slice(1)) : nowPlaying.execute(message, args);
     },
 };

@@ -2,7 +2,11 @@ const path = require('path');
 
 const DATA_DIR = path.join(__dirname, 'data');
 
-const guildDir = (guildId) => path.join(DATA_DIR, String(guildId));
+function guildDir(guildId) {
+    const id = String(guildId);
+    if (!/^\d{1,25}$/.test(id)) throw new Error(`Invalid guild ID: ${id}`);
+    return path.join(DATA_DIR, id);
+}
 const guildFile = (guildId, name) => path.join(guildDir(guildId), name);
 
 module.exports = {

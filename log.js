@@ -372,7 +372,7 @@ const unwarnLog = moderationLog('#43b581', 'Warning Removed', 'Removed By');
 const jailLog = moderationLog('#ff4444', 'User Jailed', 'Jailed By');
 const unjailLog = moderationLog('#43b581', 'User Unjailed', null);
 
-const reasonField = (reason) => field('Reason', reason, false);
+const reasonField = (reason) => field('Reason', truncate(reason), false);
 
 const logBan = (_client, guild, target, moderator, reason = 'No reason specified') => banLog(guild, target, moderator, [reasonField(reason)]);
 const logUnban = (_client, guild, user, author) => unbanLog(guild, user, author);

@@ -24,13 +24,13 @@ function isHttpUrl(url) {
 }
 
 function extensionFor(url, attachment) {
-    if (attachment?.name) return path.extname(attachment.name).toLowerCase() || '.img';
+    let ext = '';
     try {
-        const ext = path.extname(new URL(url).pathname).toLowerCase();
-        return IMAGE_EXTENSIONS.includes(ext) ? ext : '.img';
+        ext = path.extname(attachment?.name ?? new URL(url).pathname).toLowerCase();
     } catch {
-        return '.img';
+        ext = '';
     }
+    return IMAGE_EXTENSIONS.includes(ext) ? ext : '.img';
 }
 
 function runFfmpeg(args) {

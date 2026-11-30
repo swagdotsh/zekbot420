@@ -5,6 +5,7 @@ const { guildFile } = require('../paths');
 
 const warnsPath = (guildId) => guildFile(guildId, 'warns.json');
 const unixNow = () => Math.floor(Date.now() / 1000);
+const clamp = (text, max = 1024) => (text.length <= max ? text : `${text.slice(0, max - 3)}...`);
 
 async function readWarns(guildId) {
     const data = await readJson(warnsPath(guildId), {}).catch(() => ({}));
@@ -39,7 +40,7 @@ async function addWarn({ client, guild, target, moderator, reason }) {
         .addFields(
             { name: 'Warned By', value: moderator.tag, inline: true },
             { name: 'Warned At', value: `<t:${unixNow()}:R>`, inline: true },
-            { name: 'Reason', value: reason, inline: false },
+            { name: 'Reason', value: clamp(reason), inline: false },
             { name: 'Total Warnings', value: String(count), inline: true }
         )
         .setFooter({ text: `Server ID: ${guild.id}` })
