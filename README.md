@@ -7,6 +7,7 @@ Learn more at: [zekbot420.swagrelated.com](https://zekbot420.swagrelated.com)
 
 <br />
 
+<a href="https://app.codacy.com/gh/swagdotsh/zekbot420/dashboard"><img alt="Codacy grade" src="https://img.shields.io/codacy/grade/2d851811c5044688a7e0521c87df6d25?style=for-the-badge" /></a>
 <img alt="GitHub Issues or Pull Requests" src="https://img.shields.io/github/issues/swagdotsh/zekbot420?style=for-the-badge" />
 <img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/swagdotsh/zekbot420?style=for-the-badge" />
 <img alt="GitHub repo size" src="https://img.shields.io/github/repo-size/swagdotsh/zekbot420?style=for-the-badge" />
