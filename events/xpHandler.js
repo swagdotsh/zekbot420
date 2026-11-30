@@ -1,3 +1,4 @@
+const { randomInt } = require('crypto');
 const { getConfig, getXpState, addXp, getLevelRoles } = require('../leveling');
 
 const COOLDOWN_MS = 60 * 1000;
@@ -34,7 +35,7 @@ async function handleMessageXP(message) {
     const state = await getXpState(message.guild.id, message.author.id);
     if (now - state.lastXpTime < COOLDOWN_MS) return;
 
-    const xpGain = Math.floor(Math.random() * (config.xp_max - config.xp_min + 1)) + config.xp_min;
+    const xpGain = randomInt(config.xp_min, config.xp_max + 1);
     const result = await addXp(message.guild.id, message.author.id, xpGain, { lastXpTime: now });
 
     if (result.leveledUp) await announceLevelUp(message.guild, message.author.id, result.level, config);

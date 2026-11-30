@@ -190,7 +190,8 @@ async function probeAudio(filePath) {
 async function getUploadTrack(attachment, guildId) {
     if (attachment.size > MAX_UPLOAD_BYTES) return null;
 
-    const ext = path.extname(attachment.name || '').toLowerCase() || '.mp3';
+    const rawExt = path.extname(attachment.name || '').toLowerCase();
+    const ext = /^\.[a-z0-9]{1,8}$/.test(rawExt) ? rawExt : '.mp3';
     const guildDataDir = path.join(__dirname, 'data', guildId);
     fs.mkdirSync(guildDataDir, { recursive: true });
 

@@ -1,3 +1,4 @@
+const { randomInt } = require('crypto');
 const {
     ActionRowBuilder,
     ButtonBuilder,
@@ -34,7 +35,7 @@ const activeChannels = new Set();
 function shuffle(items) {
     const copy = [...items];
     for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = randomInt(i + 1);
         [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
@@ -42,7 +43,7 @@ function shuffle(items) {
 
 function makeRound(used) {
     const pool = COUNTRIES.filter((c) => !used.has(c.code));
-    const answer = pool[Math.floor(Math.random() * pool.length)];
+    const answer = pool[randomInt(pool.length)];
     used.add(answer.code);
     const wrong = shuffle(COUNTRIES.filter((c) => c.code !== answer.code)).slice(0, 3);
     return { answer, options: shuffle([answer, ...wrong]) };
