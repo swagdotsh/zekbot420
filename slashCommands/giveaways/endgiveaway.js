@@ -1,12 +1,6 @@
-const {
-    SlashCommandBuilder,
-    PermissionFlagsBits,
-    InteractionContextType,
-    MessageFlags
-} = require('discord.js');
-
-const { sql } = require('../../db');
-const { endGiveaway } = require('../../events/giveawayManager');
+const { SlashCommandBuilder, PermissionFlagsBits, InteractionContextType } = require('discord.js');
+const { findActiveGiveaway, endGiveawayEarly } = require('../../features/giveaways');
+const { respond } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -14,44 +8,17 @@ module.exports = {
         .setDescription('End a giveaway early and pick a winner')
         .setContexts(InteractionContextType.Guild)
         .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
-        .addIntegerOption((opt) =>
-            opt
-                .setName('giveaway_id')
-                .setDescription('The giveaway ID')
-                .setRequired(true)
-        ),
+        .addIntegerOption((opt) => opt.setName('giveaway_id').setDescription('The giveaway ID').setRequired(true)),
 
     async execute(interaction) {
         if (!interaction.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
-            return interaction.reply({
-                content: 'You need mod permissions to end a giveaway. <:smirk2:1498272372539785286>',
-                flags: MessageFlags.Ephemeral
-            });
+            return respond(interaction, { error: 'You need mod permissions to end a giveaway. <:smirk2:1498272372539785286>' });
         }
 
-        const id = interaction.options.getInteger('giveaway_id', true);
-
-        const [giveaway] = await sql`
-            SELECT * FROM giveaways WHERE id = ${id} AND guild_id = ${interaction.guild.id}
-        `;
-
-        if (!giveaway) {
-            return interaction.reply({ content: `No giveaway found with ID **${id}**.`, flags: MessageFlags.Ephemeral });
-        }
-
-        if (giveaway.ended) {
-            return interaction.reply({ content: 'That giveaway has already ended.', flags: MessageFlags.Ephemeral });
-        }
+        const found = await findActiveGiveaway(interaction.guild.id, interaction.options.getInteger('giveaway_id', true));
+        if (found.error) return respond(interaction, found);
 
         await interaction.deferReply();
-        await endGiveaway(interaction.client, giveaway);
-
-        const [ended] = await sql`SELECT winner_id FROM giveaways WHERE id = ${id}`;
-        return interaction.editReply({
-            content: ended?.winner_id
-                ? `Giveaway **${giveaway.title}** ended. Winner: <@${ended.winner_id}>`
-                : `Giveaway **${giveaway.title}** ended with no winner.`,
-            allowedMentions: { parse: [] }
-        });
-    }
+        return interaction.editReply(await endGiveawayEarly(interaction.client, found.giveaway));
+    },
 };

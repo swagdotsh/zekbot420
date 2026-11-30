@@ -1,7 +1,6 @@
-const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, InteractionContextType, MessageFlags } = require('discord.js');
-const { ok, fail } = require('../../../ui');
-const { addUserStickyRole, removeUserStickyRole } = require('../../../stickyrolesDbHndlr');
-const { roleAssignBlocker } = require('../../../hierarchy');
+const { SlashCommandBuilder, PermissionFlagsBits, InteractionContextType } = require('discord.js');
+const { setUserRole } = require('../../../features/stickyRoles');
+const { respond } = require('../../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -46,36 +45,8 @@ module.exports = {
         ),
 
     async execute(interaction) {
-        const subcommand = interaction.options.getSubcommand();
-        const user = interaction.options.getUser('user');
-        const role = interaction.options.getRole('role');
-
-        try {
-            if (subcommand === 'add') {
-                const blocker = roleAssignBlocker(interaction.member, role);
-                if (blocker) return interaction.reply({ content: blocker, flags: MessageFlags.Ephemeral });
-
-                await addUserStickyRole(interaction.guild.id, user.id, role.id);
-                const embed = new EmbedBuilder()
-                    .setColor('#00ff88')
-                    .setTitle('✅ Sticky Role Added to User')
-                    .setDescription(`${user} will now keep ${role} if they rejoin.`);
-                return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
-            } else if (subcommand === 'remove') {
-                await removeUserStickyRole(interaction.guild.id, user.id, role.id);
-                const embed = new EmbedBuilder()
-                    .setColor('#ff0000')
-                    .setTitle('✅ Sticky Role Removed from User')
-                    .setDescription(`${user} will no longer keep ${role} if they rejoin.`);
-                return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
-            }
-        } catch (err) {
-            console.error(err);
-            return interaction.reply({
-                content: fail('Something went wrong updating sticky roles. Try again in a moment.'),
-                flags: MessageFlags.Ephemeral
-            });
-        }
-    }
+        const adding = interaction.options.getSubcommand() === 'add';
+        const result = await setUserRole(interaction.member, interaction.options.getUser('user'), interaction.options.getRole('role'), adding);
+        return respond(interaction, result, { ephemeral: true });
+    },
 };
-

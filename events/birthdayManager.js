@@ -1,44 +1,6 @@
-const fs = require('fs/promises');
-const path = require('path');
-const { writeJsonAtomic } = require('../jsonStore');
-const { DATA_DIR: PROJECT_DATA_DIR } = require('../paths');
-
-const DATA_DIR = PROJECT_DATA_DIR;
-const BIRTHDAYS_PATH = path.join(DATA_DIR, 'birthdays.json');
-const CONFIG_PATH = path.join(DATA_DIR, 'birthdayConfig.json');
+const { ordinal, loadBirthdays, loadConfig, updateBirthdays } = require('../features/birthdays');
 
 let birthdayLoopStarted = false;
-
-async function readJson(filePath) {
-    try {
-        const raw = await fs.readFile(filePath, 'utf8');
-        return raw.trim() ? JSON.parse(raw) : {};
-    } catch {
-        return {};
-    }
-}
-
-async function writeJson(filePath, data) {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    await writeJsonAtomic(filePath, data);
-}
-
-function getOrdinalSuffix(number) {
-    const lastTwoDigits = number % 100;
-
-    if (lastTwoDigits >= 11 && lastTwoDigits <= 13) return 'th';
-
-    switch (number % 10) {
-        case 1:
-            return 'st';
-        case 2:
-            return 'nd';
-        case 3:
-            return 'rd';
-        default:
-            return 'th';
-    }
-}
 
 function getLocalDateParts(offsetMinutes) {
     const now = new Date();
@@ -64,10 +26,10 @@ function getAgeText(birthday, localDate) {
     const age = localDate.year - birthday.year;
     if (age < 1) return null;
 
-    return `${age}${getOrdinalSuffix(age)}`;
+    return ordinal(age);
 }
 
-async function handleBirthdayEntry(client, birthdays, key, birthday, config) {
+async function handleBirthdayEntry(client, key, birthday, config) {
     const guildConfig = config[birthday.guildId];
     if (!guildConfig?.roleId || !guildConfig?.channelId) return;
 
@@ -113,18 +75,19 @@ async function handleBirthdayEntry(client, birthdays, key, birthday, config) {
         );
     }
 
-    birthdays[key].lastCelebratedDate = celebratedKey;
-    birthdays[key].lastCelebratedAt = new Date().toISOString();
-
-    await writeJson(BIRTHDAYS_PATH, birthdays);
+    await updateBirthdays((all) => {
+        if (!all[key]) return;
+        all[key].lastCelebratedDate = celebratedKey;
+        all[key].lastCelebratedAt = new Date().toISOString();
+    });
 }
 
 async function checkBirthdays(client) {
-    const birthdays = await readJson(BIRTHDAYS_PATH);
-    const config = await readJson(CONFIG_PATH);
+    const birthdays = await loadBirthdays();
+    const config = await loadConfig();
 
     for (const [key, birthday] of Object.entries(birthdays)) {
-        await handleBirthdayEntry(client, birthdays, key, birthday, config).catch(console.error);
+        await handleBirthdayEntry(client, key, birthday, config).catch(console.error);
     }
 }
 

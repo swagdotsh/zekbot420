@@ -1,113 +1,32 @@
+const { ChannelType } = require('discord.js');
 const { currentPrefix } = require('../../../prefix');
-const {
-    ChannelType,
-    PermissionFlagsBits,
-    PermissionsBitField,
-} = require('discord.js');
+const { createChannelPermissionError, createTextChannel } = require('../../../features/channels');
 
-function cleanRoleId(input) {
-    return input?.replace(/[<@&>]/g, '');
+function findRole(guild, input) {
+    if (!input) return null;
+    return guild.roles.cache.get(input.replace(/[<@&>]/g, ''))
+        || guild.roles.cache.find((r) => r.name.toLowerCase() === input.toLowerCase())
+        || null;
 }
 
 module.exports = {
     name: 'channel',
     aliases: ['createchannel', 'cc'],
-
     async execute(message, args) {
         if (!message.guild) return;
 
-        if (!message.member.permissions.has(PermissionFlagsBits.ManageChannels)) {
-            return message.reply('You need the `Manage Channels` permission to use this command. <:smirk2:1498272372539785286>');
-        }
-
-        if (!message.guild.members.me.permissions.has(PermissionFlagsBits.ManageChannels)) {
-            return message.reply('I need the `Manage Channels` permission to create channels. <:smirk2:1498272372539785286>');
-        }
-
+        const denied = createChannelPermissionError(message.member);
+        if (denied) return message.reply(denied);
         if (!args.length) {
-            return message.reply(
-                `Usage: \`${currentPrefix() || ','}channel [channel-name] [optional category ID] [optional role mention/id/name]\``
-            );
+            return message.reply(`Usage: \`${currentPrefix() || ','}channel [channel-name] [optional category ID] [optional role mention/id/name]\``);
         }
 
-        const channelName = args[0];
-        let category = null;
-        let role = null;
+        const found = args[1] ? message.guild.channels.cache.get(args[1]) : null;
+        const category = found?.type === ChannelType.GuildCategory ? found : null;
+        const role = findRole(message.guild, args.slice(category ? 2 : 1).join(' '));
+        if (args[1] && !category && !role) return message.reply('I could not find that category or role.');
 
-        const possibleCategoryId = args[1];
-
-        if (possibleCategoryId) {
-            const foundCategory = message.guild.channels.cache.get(possibleCategoryId);
-
-            if (foundCategory?.type === ChannelType.GuildCategory) {
-                category = foundCategory;
-                const roleInput = args.slice(2).join(' ');
-
-                if (roleInput) {
-                    const roleId = cleanRoleId(roleInput);
-
-                    role =
-                        message.guild.roles.cache.get(roleId) ||
-                        message.guild.roles.cache.find(r => r.name.toLowerCase() === roleInput.toLowerCase());
-                }
-            } else {
-                const roleInput = args.slice(1).join(' ');
-                const roleId = cleanRoleId(roleInput);
-
-                role =
-                    message.guild.roles.cache.get(roleId) ||
-                    message.guild.roles.cache.find(r => r.name.toLowerCase() === roleInput.toLowerCase());
-            }
-        }
-
-        if (args[1] && !category && !role) {
-            return message.reply('I could not find that category or role.');
-        }
-
-        const channelOptions = {
-            name: channelName,
-            type: ChannelType.GuildText,
-        };
-
-        if (category) {
-            channelOptions.parent = category.id;
-        }
-
-        if (role) {
-            channelOptions.permissionOverwrites = [
-                {
-                    id: message.guild.roles.everyone.id,
-                    deny: [PermissionsBitField.Flags.ViewChannel],
-                },
-                {
-                    id: role.id,
-                    allow: [
-                        PermissionsBitField.Flags.ViewChannel,
-                        PermissionsBitField.Flags.SendMessages,
-                        PermissionsBitField.Flags.ReadMessageHistory,
-                    ],
-                },
-                {
-                    id: message.guild.members.me.id,
-                    allow: [
-                        PermissionsBitField.Flags.ViewChannel,
-                        PermissionsBitField.Flags.SendMessages,
-                        PermissionsBitField.Flags.ManageChannels,
-                        PermissionsBitField.Flags.ReadMessageHistory,
-                    ],
-                },
-            ];
-        }
-
-        try {
-            const channel = await message.guild.channels.create(channelOptions);
-
-            return message.reply(
-                `✅ Created ${channel}${category ? ` in **${category.name}**` : ''}${role ? ` and made it private for ${role}` : ''}.`
-            );
-        } catch (error) {
-            console.error(error);
-            return message.reply('Failed to create the channel.');
-        }
+        const result = await createTextChannel({ guild: message.guild, name: args[0], category, role });
+        return message.reply(result.error ?? result.content);
     },
 };

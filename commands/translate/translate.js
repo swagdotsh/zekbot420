@@ -1,5 +1,5 @@
 const { currentPrefix } = require('../../prefix');
-const { detectLanguage, translateText } = require('../../libretranslate');
+const { LANGUAGES, detectLanguage, translateText } = require('../../libretranslate');
 
 module.exports = {
     name: 'translate',
@@ -20,8 +20,7 @@ module.exports = {
             target = args[0].toLowerCase();
             text = reply.content;
         } else if (!reply && args.length >= 2) {
-            const possibleLangs = ['af','ar','az','bg','bn','ca','cs','cy','da','de','el','en','eo','es','et','fa','fi','fr','ga','gl','gu','he','hi','hr','ht','hu','id','it','ja','ka','kn','ko','lt','lv','mk','ml','mr','ms','mt','nl','no','pl','pt','ro','ru','sk','sl','sq','sr','sv','sw','ta','te','tg','th','tl','tr','uk','ur','uz','vi','zh'];
-            if (possibleLangs.includes(args[0].toLowerCase()) && possibleLangs.includes(args[1].toLowerCase())) {
+            if (LANGUAGES.has(args[0].toLowerCase()) && LANGUAGES.has(args[1].toLowerCase())) {
                 source = args[0].toLowerCase();
                 target = args[1].toLowerCase();
                 text = args.slice(2).join(' ');
