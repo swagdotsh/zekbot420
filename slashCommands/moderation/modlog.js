@@ -1,8 +1,5 @@
-const fs = require('fs');
-const path = require('path');
-const { updateJson } = require('../../jsonStore');
 const { ok, fail } = require('../../ui');
-const { DATA_DIR: PROJECT_DATA_DIR } = require('../../paths');
+const { readModlogConfig, updateModlogConfig } = require('../../features/modlogConfig');
 const {
     SlashCommandBuilder,
     PermissionFlagsBits,
@@ -10,44 +7,6 @@ const {
     ChannelType,
     MessageFlags
 } = require('discord.js');
-
-const dataDir = PROJECT_DATA_DIR;
-
-function guildDir(guildId) {
-    return path.join(dataDir, String(guildId));
-}
-
-function guildConfigPath(guildId) {
-    return path.join(guildDir(guildId), 'modlog.json');
-}
-
-async function readGuildConfig(guildId) {
-    const cfgPath = guildConfigPath(guildId);
-
-    try {
-        if (!fs.existsSync(cfgPath)) return { channelId: null };
-
-        const txt = await fs.promises.readFile(cfgPath, 'utf8');
-
-        if (!txt.trim()) return { channelId: null };
-
-        const parsed = JSON.parse(txt);
-
-        return {
-            channelId: parsed?.channelId ?? null
-        };
-    } catch {
-        return { channelId: null };
-    }
-}
-
-async function writeGuildConfig(guildId, config) {
-    const dir = guildDir(guildId);
-    const cfgPath = guildConfigPath(guildId);
-
-    await fs.promises.mkdir(dir, { recursive: true });
-    await updateJson(cfgPath, {}, (current) => ({ ...current, ...config }));
-}
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -83,7 +42,7 @@ module.exports = {
     },
 
     async runDisable(interaction) {
-        const config = await readGuildConfig(interaction.guild.id);
+        const config = await readModlogConfig(interaction.guild.id);
 
         if (!config.channelId) {
             return interaction.reply({
@@ -92,7 +51,7 @@ module.exports = {
             });
         }
 
-        await writeGuildConfig(interaction.guild.id, { channelId: null });
+        await updateModlogConfig(interaction.guild.id, { channelId: null });
 
         return interaction.reply({
             content: ok('Modlog has been disabled for this server.'),
@@ -110,8 +69,8 @@ module.exports = {
             });
         }
 
-        const config = await readGuildConfig(interaction.guild.id);
-        await writeGuildConfig(interaction.guild.id, { channelId: channel.id });
+        const config = await readModlogConfig(interaction.guild.id);
+        await updateModlogConfig(interaction.guild.id, { channelId: channel.id });
 
         const moved = config.channelId && config.channelId !== channel.id ? ` (moved from <#${config.channelId}>)` : '';
         return interaction.reply({

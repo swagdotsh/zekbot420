@@ -1,3 +1,4 @@
+const { randomInt } = require('crypto');
 const {
     ActionRowBuilder,
     ButtonBuilder,
@@ -80,7 +81,7 @@ async function playRound(interaction, message, game) {
                 return resolve(false);
             }
             const bot = game.players.find((p) => p.bot);
-            if (bot) picks[bot.id] = Object.keys(MOVES)[Math.floor(Math.random() * 3)];
+            if (bot) picks[bot.id] = Object.keys(MOVES)[randomInt(3)];
 
             const result = outcome(picks[game.players[0].id], picks[game.players[1].id]);
             if (result === 1) game.score[game.players[0].id]++;

@@ -1,6 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 
-const { sql } = require('../../db');
+const { linkedUsername } = require('../../features/lastfm');
 const { findOnAppleMusic, findOnSpotify } = require('../../musicLinks');
 const { EMOJI, fail } = require('../../ui');
 
@@ -8,11 +8,6 @@ const SERVICES = {
     apple: { label: 'Apple Music', emoji: EMOJI.appleMusic, find: findOnAppleMusic },
     spotify: { label: 'Spotify', emoji: EMOJI.spotify, find: findOnSpotify },
 };
-
-async function linkedUsername(discordId) {
-    const rows = await sql`SELECT lastfm_username FROM lastfm_connections WHERE discord_id = ${discordId}`;
-    return rows[0]?.lastfm_username ?? null;
-}
 
 async function resolveLastfmUser(message, args) {
     const mentioned = message.mentions.users.first();

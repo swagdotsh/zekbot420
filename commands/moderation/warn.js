@@ -1,26 +1,6 @@
+const { PermissionFlagsBits } = require('discord.js');
 const { currentPrefix } = require('../../prefix');
-const fs = require('fs/promises');
-const path = require('path');
-const { PermissionFlagsBits, EmbedBuilder } = require('discord.js');
-const { logWarn } = require('../../log');
-const { updateJson } = require('../../jsonStore');
-const { DATA_DIR: PROJECT_DATA_DIR } = require('../../paths');
-
-const DATA_DIR = PROJECT_DATA_DIR;
-
-function guildDir(guildId) {
-    return path.join(DATA_DIR, String(guildId));
-}
-
-function warnsPath(guildId) {
-    return path.join(guildDir(guildId), 'warns.json');
-}
-
-async function ensureGuildDirExists(guildId) {
-    await fs.mkdir(guildDir(guildId), { recursive: true });
-}
-
-
+const { addWarn } = require('../../features/warns');
 
 module.exports = {
     name: 'warn',
@@ -34,53 +14,9 @@ module.exports = {
 
         const target = message.mentions.members.first();
         if (!target) return message.reply(`Mention a user to warn. Example: \`${currentPrefix()}warn @user spamming\``);
-
-        if (target.id === message.author.id) {
-            return message.reply("You can't warn yourself.");
-        }
+        if (target.id === message.author.id) return message.reply("You can't warn yourself.");
 
         const reason = args.slice(1).join(' ').trim() || 'No reason specified';
-
-        const guildId = message.guild.id;
-        const userId = target.id;
-
-        const entry = {
-            moderatorId: message.author.id,
-            moderatorTag: message.author.tag,
-            reason,
-            timestamp: Date.now(),
-        };
-
-        await ensureGuildDirExists(guildId);
-        const store = await updateJson(warnsPath(guildId), {}, (current) => {
-            if (!Array.isArray(current[userId])) current[userId] = [];
-            current[userId].push(entry);
-        });
-
-        const warnCount = store[userId].length;
-
-        try {
-            const embed = new EmbedBuilder()
-                .setColor('#ffcc00')
-                .setTitle('Warning')
-                .setDescription(`You have been warned in **${message.guild.name}**.`)
-                .addFields(
-                    { name: 'Warned By', value: message.author.tag, inline: true },
-                    { name: 'Warned At', value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true },
-                    { name: 'Reason', value: reason, inline: false },
-                    { name: 'Total Warnings', value: String(warnCount), inline: true }
-                )
-                .setFooter({ text: `Server ID: ${message.guild.id}` })
-                .setTimestamp();
-
-            await target.send({ embeds: [embed] });
-        } catch (err) {
-            console.error('Error sending warn DM:', err);
-        }
-
-        // Log to modlog (if configured)
-        await logWarn(message.client, message.guild, target.user, message.author, reason, warnCount);
-
-        return message.reply(`👍 **Warned ${target.user.tag} for**: *${reason}*\n\-# ${target.user.tag} is on ${warnCount} warn(s).`);
+        return message.reply(await addWarn({ client: message.client, guild: message.guild, target, moderator: message.author, reason }));
     },
 };

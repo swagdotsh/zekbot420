@@ -4,6 +4,7 @@ const axios = require('axios');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const spotify = require('./spotify');
+const { guildDir } = require('./paths');
 
 const execFileAsync = promisify(execFile);
 
@@ -190,8 +191,9 @@ async function probeAudio(filePath) {
 async function getUploadTrack(attachment, guildId) {
     if (attachment.size > MAX_UPLOAD_BYTES) return null;
 
-    const ext = path.extname(attachment.name || '').toLowerCase() || '.mp3';
-    const guildDataDir = path.join(__dirname, 'data', guildId);
+    const rawExt = path.extname(attachment.name || '').toLowerCase();
+    const ext = /^\.[a-z0-9]{1,8}$/.test(rawExt) ? rawExt : '.mp3';
+    const guildDataDir = guildDir(guildId);
     fs.mkdirSync(guildDataDir, { recursive: true });
 
     const filePath = path.join(guildDataDir, `temp_${Date.now()}${ext}`);

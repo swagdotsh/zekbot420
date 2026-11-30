@@ -1,7 +1,14 @@
+const { randomInt } = require('crypto');
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js')
 
 const { sql } = require('../db');
 const { createDueScheduler } = require('../dueScheduler');
+
+function enterButtonRow(id, disabled = false) {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`giveaway_enter_${id}`).setLabel('🎉 Enter').setStyle(ButtonStyle.Primary).setDisabled(disabled)
+    )
+}
 
 async function initGiveawayDB() {
     await sql`
@@ -31,7 +38,7 @@ async function initGiveawayDB() {
 async function pickWinner(guild, entries) {
     const pool = [...entries];
     while (pool.length) {
-        const [entry] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+        const [entry] = pool.splice(randomInt(pool.length), 1);
         const member = await guild.members.fetch(entry.user_id).catch(() => null);
         if (member) return entry;
     }
@@ -52,13 +59,7 @@ async function endGiveaway(client, giveaway) {
     `
     if (!claimed.length) return
 
-    const disabledRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`giveaway_enter_${giveaway.id}`)
-            .setLabel('🎉 Enter')
-            .setStyle(ButtonStyle.Primary)
-            .setDisabled(true)
-    )
+    const disabledRow = enterButtonRow(giveaway.id, true)
 
     const channel = guild.channels.cache.get(giveaway.channel_id)
     if (channel && giveaway.message_id) {
@@ -107,6 +108,7 @@ async function getNextGiveawayEnd() {
 
 module.exports = {
     endGiveaway,
+    enterButtonRow,
     initGiveawayDB,
     name: 'ready',
     once: false,

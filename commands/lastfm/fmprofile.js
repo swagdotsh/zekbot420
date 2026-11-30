@@ -2,7 +2,7 @@ const { currentPrefix } = require('../../prefix');
 const axios = require('axios');
 const { EmbedBuilder } = require('discord.js');
 
-const { sql } = require('../../db');
+const { linkedUsername } = require('../../features/lastfm');
 const LASTFM_URL = 'https://ws.audioscrobbler.com/2.0/';
 const LASTFM_PLACEHOLDER_IMAGE = '2a96cbd8b46e442fc41c2b86b821562f.png';
 
@@ -102,8 +102,7 @@ module.exports = {
             return message.reply('Missing `LASTFM_API_KEY` in the bot environment.');
         }
 
-        const rows = await sql`SELECT lastfm_username FROM lastfm_connections WHERE discord_id = ${message.author.id}`;
-        const username = rows[0]?.lastfm_username;
+        const username = await linkedUsername(message.author.id);
 
         if (!username) {
             return message.reply(`Link your last.fm account first with \`${currentPrefix()}fm connect\`.`);

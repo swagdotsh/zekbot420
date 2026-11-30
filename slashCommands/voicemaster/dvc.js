@@ -1,13 +1,6 @@
-const {
-    SlashCommandBuilder,
-    InteractionContextType,
-    MessageFlags
-} = require('discord.js');
-const {
-    getManagedChannel,
-    isVoiceMasterOrStaff,
-    deleteManagedChannel
-} = require('./_vmManager');
+const { SlashCommandBuilder, InteractionContextType } = require('discord.js');
+const { deleteVc } = require('../../features/voicemaster');
+const { respond } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -17,37 +10,8 @@ module.exports = {
         .setIntegrationTypes(0),
 
     async execute(interaction) {
-        const voiceChannel = interaction.member?.voice?.channel;
-
-        if (!voiceChannel) {
-            return interaction.reply({
-                content: 'You need to be in a VoiceMaster VC to use this command.',
-                flags: MessageFlags.Ephemeral
-            });
-        }
-
-        const managed = getManagedChannel(interaction.client, voiceChannel.id);
-
-        if (!managed) {
-            return interaction.reply({
-                content: 'This is not a VoiceMaster VC.',
-                flags: MessageFlags.Ephemeral
-            });
-        }
-
-        if (!isVoiceMasterOrStaff(interaction.member, managed)) {
-            return interaction.reply({
-                content: 'Only the voicemaster or staff with **Manage Channels** can use this command.',
-                flags: MessageFlags.Ephemeral
-            });
-        }
-
-        await interaction.reply('Deleting this VoiceMaster VC.');
-
-        await deleteManagedChannel(
-            interaction.client,
-            voiceChannel.id,
-            `VoiceMaster VC deleted by ${interaction.user.tag}`
-        );
-    }
+        const result = deleteVc(interaction.member);
+        await respond(interaction, result.error ? result : { content: result.content });
+        return result.after?.();
+    },
 };

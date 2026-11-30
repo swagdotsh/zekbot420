@@ -1,6 +1,6 @@
 const { getExpiredJails, getNextJailExpiry, getJailConfig, unjailUser } = require('../jailHandler');
 const { createDueScheduler } = require('../dueScheduler');
-const { doUnjail } = require('../commands/moderation/jail/unjail');
+const { restoreMember } = require('../features/jail');
 const { logUnjail } = require('../log');
 
 function startJailExpiryLoop(client) {
@@ -13,7 +13,7 @@ function startJailExpiryLoop(client) {
             const config = await getJailConfig(row.guild_id);
             if (!config) { hadFailures = true; continue; }
 
-            const member = await doUnjail(guild, row.user_id, config).catch((error) => {
+            const member = await restoreMember(guild, row.user_id).catch((error) => {
                 console.error(`Failed to release ${row.user_id} from jail in ${row.guild_id}:`, error);
                 return null;
             });

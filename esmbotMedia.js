@@ -1,3 +1,4 @@
+const { randomInt } = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { fork } = require('child_process');
@@ -15,7 +16,15 @@ const UNCANNY_PHASES = fs.existsSync(path.join(ESMBOT_DIR, 'assets/images/uncann
 const CAPTION2_WORDS = ['me irl', 'dank', '2016', 'meme', 'wholesome', 'reddit', 'relatable', 'funny', 'template', 'hilarious', 'memes', 'deep fried'];
 const REDDIT_NAMES = ['me_irl', 'dankmemes', 'hmmm', 'gaming', 'wholesome', 'chonkers', 'memes', 'funny', 'lies'];
 
-const random = (list) => list[Math.floor(Math.random() * list.length)];
+const random = (list) => list[randomInt(list.length)];
+const shuffled = (list) => {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = randomInt(i + 1);
+        [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+};
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const num = (value, fallback) => (Number.isFinite(value) ? value : fallback);
 
@@ -46,7 +55,7 @@ const EFFECTS = {
     caption2: {
         desc: 'Adds a bottom caption/tag list', cmd: 'captionTwo', text: 'optional', fonts: true,
         params: (o) => ({
-            caption: o.text?.trim() ? textEncode(o.text) : [...CAPTION2_WORDS].sort(() => 0.5 - Math.random()).slice(0, 1 + Math.floor(Math.random() * 5)).join(' '),
+            caption: o.text?.trim() ? textEncode(o.text) : shuffled(CAPTION2_WORDS).slice(0, 1 + randomInt(5)).join(' '),
             top: Boolean(o.flag),
             font: font(o, 'helvetica'),
         }),

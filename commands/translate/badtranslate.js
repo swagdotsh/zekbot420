@@ -1,10 +1,18 @@
 const { currentPrefix } = require('../../prefix');
-const { detectLanguage, translateText } = require('../../libretranslate');
+const { validate, mangle } = require('../../features/badTranslate');
 
-const POSSIBLE_LANGS = ['af','ar','az','bg','bn','ca','cs','cy','da','de','el','en','eo','es','et','fa','fi','fr','ga','gl','gu','he','hi','hr','ht','hu','id','it','ja','ka','kn','ko','lt','lv','mk','ml','mr','ms','mt','nl','no','pl','pt','ro','ru','sk','sl','sq','sr','sv','sw','ta','te','tg','th','tl','tr','uk','ur','uz','vi','zh'];
+const SMIRK = ' <:smirk2:1498272372539785286>';
 
-function splitText(text) {
-    return text.match(/\S+\s*/g) || [];
+function parseRequest(args, replied) {
+    const lower = (i) => args[i].toLowerCase();
+    if (replied) {
+        if (args.length === 0) return { source: 'auto', target: 'en', text: replied };
+        if (args.length === 1) return { source: 'auto', target: lower(0), text: replied };
+        return { source: lower(0), target: lower(1), text: replied };
+    }
+    if (args.length >= 3) return { source: lower(0), target: lower(1), text: args.slice(2).join(' ') };
+    if (args.length >= 1) return { source: 'auto', target: 'en', text: args.join(' ') };
+    return null;
 }
 
 module.exports = {
@@ -12,84 +20,19 @@ module.exports = {
     cooldown: 8,
     aliases: ['bt'],
     async execute(message, args) {
-        const reply = message.reference
-            ? await message.channel.messages.fetch(message.reference.messageId)
-            : null;
-
-        let source = 'auto';
-        let target = 'en';
-        let text = null;
-
-        if (reply && args.length === 0) {
-            text = reply.content;
-        } else if (reply && args.length === 1) {
-            target = args[0].toLowerCase();
-            text = reply.content;
-        } else if (reply && args.length >= 2) {
-            source = args[0].toLowerCase();
-            target = args[1].toLowerCase();
-            text = reply.content;
-        } else if (!reply && args.length >= 3) {
-            source = args[0].toLowerCase();
-            target = args[1].toLowerCase();
-            text = args.slice(2).join(' ');
-        } else if (!reply && args.length >= 1) {
-            text = args.join(' ');
-        } else {
-            return message.reply(`Usage:\n\`${currentPrefix()}badtranslate [text]\`\n\`${currentPrefix()}badtranslate [source] [dest] [text]\`\n\`${currentPrefix()}badtranslate\` (reply)\n\`${currentPrefix()}badtranslate [dest]\` (reply)\n\`${currentPrefix()}badtranslate [source] [dest]\` (reply)`);
+        const reply = message.reference ? await message.channel.messages.fetch(message.reference.messageId) : null;
+        const request = parseRequest(args, reply?.content);
+        if (!request) {
+            const p = currentPrefix();
+            return message.reply(`Usage:\n\`${p}badtranslate [text]\`\n\`${p}badtranslate [source] [dest] [text]\`\n\`${p}badtranslate\` (reply)\n\`${p}badtranslate [dest]\` (reply)\n\`${p}badtranslate [source] [dest]\` (reply)`);
         }
 
-        if (!text) return message.reply('No text to badly translate. <:smirk2:1498272372539785286>');
+        const error = validate(request, SMIRK);
+        if (error) return message.reply(error);
 
-        if (source !== 'auto' && !POSSIBLE_LANGS.includes(source)) {
-            return message.reply(`Invalid source language code: \`${source}\``);
-        }
-
-        if (!POSSIBLE_LANGS.includes(target)) {
-            return message.reply(`Invalid destination language code: \`${target}\``);
-        }
-
-        const words = text.trim().split(/\s+/);
-        if (words.length > 30) return message.reply('Keep it under 30 words please! <:smirk2:1498272372539785286>');
-
-        const loadingMsg = await message.channel.send('<a:spinbot420:1498959085427490937> Badly translating your message...');
-
-        try {
-            if (source === 'auto') source = await detectLanguage(text);
-
-            const pieces = splitText(text);
-
-            const mangledPieces = await Promise.all(
-                pieces.map(async (piece) => {
-                    const match = piece.match(/^(\S+)(\s*)$/);
-                    if (!match) return piece;
-
-                    const word = match[1];
-                    const spacing = match[2];
-
-                    const translated = await translateText(word, source, target).catch(() => word);
-                    return translated + spacing;
-                })
-            );
-
-            const mangled = mangledPieces.join('');
-
-            await loadingMsg.delete().catch(() => {});
-
-            await message.reply({
-                embeds: [{
-                    color: 0xff6b6b,
-                    author: { name: '🤓 Bad Translation' },
-                    fields: [
-                        { name: `Original (${source})`, value: text.slice(0, 1024) },
-                        { name: `Bad (${target})`, value: mangled.slice(0, 1024) }
-                    ]
-                }]
-            });
-        } catch (err) {
-            console.error('Bad translate failed:', err.response?.data || err.message || err);
-            await loadingMsg.delete().catch(() => {});
-            await message.reply('Something went wrong while mangling. The language code might be invalid or the service is down. <:smirk2:1498272372539785286>');
-        }
-    }
+        const loading = await message.channel.send('<a:spinbot420:1498959085427490937> Badly translating your message...');
+        const result = await mangle(request);
+        await loading.delete().catch(() => {});
+        return message.reply(result.error ? `${result.error}${SMIRK}` : result);
+    },
 };

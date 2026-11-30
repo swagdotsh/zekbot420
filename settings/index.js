@@ -312,7 +312,7 @@ defineSection({
     }),
 });
 
-const BIRTHDAY_FILE = path.join(DATA_DIR, 'birthdayConfig.json');
+const { CONFIG_PATH: BIRTHDAY_FILE } = require('../features/birthdays');
 defineSection({
     id: 'birthdays',
     label: 'Birthdays',

@@ -1,3 +1,4 @@
+const { randomInt } = require('crypto');
 const {
     ActionRowBuilder,
     ButtonBuilder,
@@ -35,7 +36,7 @@ function minimax(board, mark, me, depth = 0) {
 
 function botMove(board, mark, difficulty) {
     const empty = board.map((v, i) => (v ? null : i)).filter((i) => i !== null);
-    if (difficulty === 'easy' && Math.random() < 0.45) return empty[Math.floor(Math.random() * empty.length)];
+    if (difficulty === 'easy' && randomInt(100) < 45) return empty[randomInt(empty.length)];
 
     let best = -Infinity;
     let moves = [];
@@ -45,7 +46,7 @@ function botMove(board, mark, difficulty) {
         board[i] = null;
         if (score > best) { best = score; moves = [i]; } else if (score === best) moves.push(i);
     }
-    return moves[Math.floor(Math.random() * moves.length)];
+    return moves[randomInt(moves.length)];
 }
 
 function boardRows(game, { done = false } = {}) {

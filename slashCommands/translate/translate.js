@@ -1,20 +1,10 @@
-const { detectLanguage, translateText } = require('../../libretranslate');
+const { LANGUAGES, detectLanguage, translateText } = require('../../libretranslate');
 const {
     SlashCommandBuilder,
     InteractionContextType,
     EmbedBuilder,
     MessageFlags
 } = require('discord.js');
-
-const POSSIBLE_LANGS = [
-    'af', 'ar', 'az', 'bg', 'bn', 'ca', 'cs', 'cy', 'da', 'de',
-    'el', 'en', 'eo', 'es', 'et', 'fa', 'fi', 'fr', 'ga', 'gl',
-    'gu', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'it', 'ja', 'ka',
-    'kn', 'ko', 'lt', 'lv', 'mk', 'ml', 'mr', 'ms', 'mt', 'nl',
-    'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sq', 'sr', 'sv',
-    'sw', 'ta', 'te', 'tg', 'th', 'tl', 'tr', 'uk', 'ur', 'uz',
-    'vi', 'zh'
-];
 
 module.exports = {
     cooldown: 4,
@@ -57,14 +47,14 @@ module.exports = {
             });
         }
 
-        if (source !== 'auto' && !POSSIBLE_LANGS.includes(source)) {
+        if (source !== 'auto' && !LANGUAGES.has(source)) {
             return interaction.reply({
                 content: `Invalid source language code: \`${source}\`.`,
                 flags: MessageFlags.Ephemeral
             });
         }
 
-        if (!POSSIBLE_LANGS.includes(target)) {
+        if (!LANGUAGES.has(target)) {
             return interaction.reply({
                 content: `Invalid target language code: \`${target}\`.`,
                 flags: MessageFlags.Ephemeral

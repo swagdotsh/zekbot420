@@ -1,6 +1,6 @@
-const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, InteractionContextType, MessageFlags } = require('discord.js');
-const { ok, fail } = require('../../../ui');
-const { setStickyRolesEnabled, getStickyRolesEnabled, getStickyRoles } = require('../../../stickyrolesDbHndlr');
+const { SlashCommandBuilder, PermissionFlagsBits, InteractionContextType } = require('discord.js');
+const { statusReply, setEnabled } = require('../../../features/stickyRoles');
+const { respond } = require('../../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -23,43 +23,9 @@ module.exports = {
 
     async execute(interaction) {
         const action = interaction.options.getString('action');
-
-        try {
-            if (action === 'status') {
-                const enabled = await getStickyRolesEnabled(interaction.guild.id);
-                const sticky = await getStickyRoles(interaction.guild.id);
-                const roles = sticky.map(r => `<@&${r.role_id}>`).join(', ') || 'None set';
-
-                const embed = new EmbedBuilder()
-                    .setColor('#5865f2')
-                    .setTitle('🎯 Sticky Roles Configuration')
-                    .addFields(
-                        { name: 'Status', value: enabled ? '✅ Enabled' : '❌ Disabled', inline: true },
-                        { name: 'Sticky Roles', value: roles, inline: false }
-                    );
-
-                return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
-            }
-
-            const enabling = action === 'on';
-            await setStickyRolesEnabled(interaction.guild.id, enabling);
-
-            const embed = new EmbedBuilder()
-                .setColor(enabling ? '#00ff88' : '#ff0000')
-                .setTitle(enabling ? '✅ Sticky Roles Enabled' : '❌ Sticky Roles Disabled')
-                .setDescription(enabling
-                    ? 'Users who rejoin will now get their sticky roles back (unless banned).'
-                    : 'Sticky roles are now disabled.'
-                );
-
-            return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
-        } catch (err) {
-            console.error(err);
-            return interaction.reply({
-                content: fail('Something went wrong updating sticky roles. Try again in a moment.'),
-                flags: MessageFlags.Ephemeral
-            });
-        }
-    }
+        const result = action === 'status'
+            ? await statusReply(interaction.guild.id)
+            : await setEnabled(interaction.guild.id, action === 'on');
+        return respond(interaction, result, { ephemeral: true });
+    },
 };
-

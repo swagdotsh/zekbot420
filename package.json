@@ -39,7 +39,10 @@
   },
   "overrides": {
     "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "react-dom": "19.1.1",
+    "@discordjs/node-pre-gyp": {
+      "tar": "^7.5.23"
+    }
   },
   "devDependencies": {
     "cmake-js": "^8.0.0",

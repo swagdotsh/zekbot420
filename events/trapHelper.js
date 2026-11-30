@@ -1,89 +1,11 @@
-const fs = require('fs');
-const path = require('path');
 const { ChannelType, EmbedBuilder, PermissionsBitField } = require('discord.js');
-const { updateJson } = require('../jsonStore');
-const { DATA_DIR: PROJECT_DATA_DIR } = require('../paths');
+const { readModlogConfig, updateModlogConfig } = require('../features/modlogConfig');
 
-const dataDir = PROJECT_DATA_DIR;
-
-function guildDir(guildId) {
-    return path.join(dataDir, String(guildId));
-}
-
-function guildConfigPath(guildId) {
-    return path.join(guildDir(guildId), 'modlog.json');
-}
-
-async function readGuildConfigFromDisk(guildId) {
-    const cfgPath = guildConfigPath(guildId);
-
-    try {
-        if (!fs.existsSync(cfgPath)) {
-            return {
-                channelId: null,
-                trapChannelId: null,
-                trapExemptRoleIds: [],
-                trapBanCount: 0,
-            };
-        }
-
-        const txt = await fs.promises.readFile(cfgPath, 'utf8');
-        if (!txt.trim()) {
-            return {
-                channelId: null,
-                trapChannelId: null,
-                trapExemptRoleIds: [],
-                trapBanCount: 0,
-            };
-        }
-
-        const parsed = JSON.parse(txt);
-
-        return {
-            channelId: parsed?.channelId ?? null,
-            trapChannelId: parsed?.trapChannelId ?? null,
-            trapExemptRoleIds: Array.isArray(parsed?.trapExemptRoleIds) ? parsed.trapExemptRoleIds : [],
-            trapBanCount: Number.isInteger(parsed?.trapBanCount) ? parsed.trapBanCount : 0,
-        };
-    } catch {
-        return {
-            channelId: null,
-            trapChannelId: null,
-            trapExemptRoleIds: [],
-            trapBanCount: 0,
-        };
-    }
-}
-
-const CONFIG_CACHE_MS = 30 * 1000;
-const configCache = new Map();
-
-async function readGuildConfig(guildId) {
-    const key = String(guildId);
-    const cached = configCache.get(key);
-    if (cached && Date.now() - cached.at < CONFIG_CACHE_MS) return structuredClone(cached.config);
-
-    const config = await readGuildConfigFromDisk(guildId);
-    configCache.set(key, { config, at: Date.now() });
-    return structuredClone(config);
-}
-
-async function writeGuildConfig(guildId, config) {
-    const dir = guildDir(guildId);
-    const cfgPath = guildConfigPath(guildId);
-
-    await fs.promises.mkdir(dir, { recursive: true });
-    await updateJson(cfgPath, {}, (current) => ({ ...current, ...config }));
-    configCache.delete(String(guildId));
-}
+const readGuildConfig = readModlogConfig;
+const writeGuildConfig = updateModlogConfig;
 
 async function incrementTrapBanCount(guildId) {
-    await fs.promises.mkdir(guildDir(guildId), { recursive: true });
-    const next = await updateJson(guildConfigPath(guildId), {}, (current) => ({
-        ...current,
-        trapBanCount: (Number.isInteger(current.trapBanCount) ? current.trapBanCount : 0) + 1,
-    }));
-    configCache.delete(String(guildId));
+    const next = await updateModlogConfig(guildId, (current) => ({ trapBanCount: current.trapBanCount + 1 }));
     return next.trapBanCount;
 }
 
