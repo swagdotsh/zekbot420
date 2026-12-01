@@ -92,6 +92,9 @@ const me = await api('/api/me');
 | `GET /api/guilds/:id` | yes | A server's name, icon, channels and roles |
 | `GET /api/guilds/:id/settings` | yes | The current values of the sections they can change |
 | `PATCH /api/guilds/:id/settings/:section` | yes | Saves some fields of one section |
+| `GET /api/guilds/:id/jail` | yes | Whether the jail is set up and who's in it |
+| `POST /api/guilds/:id/jail` | yes | Jails a member |
+| `DELETE /api/guilds/:id/jail/:userId` | yes | Unjails a member |
 
 ### `GET /api/health`
 
@@ -134,12 +137,12 @@ Built from the same definitions Discord gets, so it's always current. Use it for
 {
   "user": { "id": "1234", "name": "zekkie", "username": "zekkie", "avatar": "a1b2c3" },
   "guilds": [
-    { "id": "5678", "name": "My server", "icon": "https://cdn.discordapp.com/icons/...", "canManage": true, "sections": ["general", "welcome", "streaks"], "isOwner": false, "permissions": ["ManageGuild", "SendMessages"] }
+    { "id": "5678", "name": "My server", "icon": "https://cdn.discordapp.com/icons/...", "canManage": true, "canJail": true, "sections": ["general", "welcome", "streaks"], "isOwner": false, "permissions": ["ManageGuild", "SendMessages"] }
   ]
 }
 ```
 
-The avatar image is `https://cdn.discordapp.com/avatars/<id>/<avatar>.png`. Servers the person can change something in come first. `sections` lists the settings sections they're allowed to change there, and `permissions` is what they can do in that server.
+The avatar image is `https://cdn.discordapp.com/avatars/<id>/<avatar>.png`. Servers the person can change something in come first. `sections` lists the settings sections they're allowed to change there, `canJail` is whether they can use the jail endpoints, and `permissions` is what they can do in that server.
 
 ### `GET /api/guilds/:id`
 
@@ -192,6 +195,37 @@ Content-Type: application/json
 
 Send `null` to clear a field (for example a channel, which turns that feature off).
 
+### Jail
+
+The jail endpoints need Timeout Members (`ModerateMembers`). Turning the jail on or off is the `jail` settings section.
+
+`GET /api/guilds/:id/jail`:
+
+```json
+{
+  "setUp": true,
+  "channelId": "1111",
+  "roleId": "2222",
+  "jailed": [
+    { "userId": "3333", "username": "someone", "name": "Someone", "avatar": "https://cdn.discordapp.com/avatars/...", "inServer": true, "jailedAt": 1764614400000, "expiresAt": 1764621600000 }
+  ]
+}
+```
+
+Times are Unix milliseconds. `expiresAt` is `null` for members jailed until someone unjails them. Members who left while jailed have `inServer: false` and no name or avatar.
+
+`POST /api/guilds/:id/jail` jails a member:
+
+```json
+{ "userId": "3333", "duration": "2h" }
+```
+
+`duration` is optional, like `10m`, `2h` or `1d`. Leave it out to jail them until someone unjails them. Their roles are saved and given back when they're unjailed.
+
+`DELETE /api/guilds/:id/jail/3333` unjails them and gives their roles back. For someone who left the server, it just removes them from the list.
+
+Both answer with the same object as `GET`. Like `/jail`, you can't jail yourself, an admin, or someone whose highest role is equal to or above yours or the bot's.
+
 ## Settings
 
 `GET /api/settings/schema` describes every section:
@@ -233,7 +267,7 @@ Send `null` to clear a field (for example a channel, which turns that feature of
 | `sportsAlerts` | Where NFL and NBA follow pings go for members who made this their home server (empty = DMs) | Manage Server |
 | `reactionMute` | On or off (`setUp`) and the role. Turning it on blocks reactions for the role in every channel, using `roleId` or a new "Reaction Muted" role when it's empty. The role can only be picked when turning it on. Turning it off deletes the role if the bot made it, or lifts the block from a role you picked | Manage Roles |
 | `voicemaster` | On or off (`setUp`) and the category. Turning it on needs `categoryId` and makes the Join to Create channel there (`joinChannelId`, read only). Changing the category moves that channel. Turning it off deletes it and every temporary channel | Administrator |
-| `jail` | Read only: whether it's set up and the channel and role it made. It's set up and removed with `/setup jail` and `/disable jail` | Manage Roles |
+| `jail` | On or off (`setUp`). Turning it on makes a "Jailed" role and a `#jail` channel (`roleId` and `channelId`, read only) and hides every other channel from the role. Turning it off releases everyone in jail and deletes the role and channel. Jailing members is done with the [jail endpoints](#jail) | Manage Server |
 
 Field types:
 
@@ -277,4 +311,4 @@ Errors come back as JSON with a message you can show as it is:
 - Channels must be in that server, and the bot must be able to post in them. Roles the bot hands out must be below its highest role, can't be managed by an integration and can't have moderator permissions.
 - Only `DASHBOARD_URL` can call the API from a browser.
 - Logins are signed with `DASHBOARD_SECRET` and can't be edited or forged. The API never sees or keeps Discord passwords or Discord access tokens after login.
-- Every change made on the dashboard is logged as `[dashboard] <user id> changed <section> in <server id>`.
+- Every change made on the dashboard is logged as `[dashboard] <user id> changed <section> in <server id>`, and every jail and unjail as `[dashboard] <user id> jailed <member id> in <server id>`.

@@ -20,6 +20,7 @@ const tts = require('../ttsHandler');
 const sticky = require('../stickyrolesDbHndlr');
 const sports = require('../nflHandler');
 const { getJailConfig } = require('../jailHandler');
+const jailFeature = require('../features/jail');
 const downloads = require('../downloads');
 const { ChannelType } = require('discord.js');
 const reactionMute = require('../features/reactionMute');
@@ -462,10 +463,10 @@ defineSection({
 defineSection({
     id: 'jail',
     label: 'Jail',
-    description: 'Read only. Set up with /setup jail and removed with /disable jail, since that makes a role and a channel.',
-    permission: 'ManageRoles',
+    description: 'Jailed members lose their roles and can only see the jail channel until they\'re unjailed or their time runs out. Turning it on makes a "Jailed" role and a #jail channel and hides every other channel from that role. Turning it off releases everyone in jail and deletes the role and channel.',
+    permission: 'ManageGuild',
     fields: [
-        { key: 'setUp', type: 'boolean', label: 'Set up', default: false, readOnly: true },
+        { key: 'setUp', type: 'boolean', label: 'Enabled', default: false },
         { key: 'channelId', type: 'channel', label: 'Jail channel', default: null, readOnly: true },
         { key: 'roleId', type: 'role', label: 'Jail role', default: null, readOnly: true },
     ],
@@ -473,7 +474,15 @@ defineSection({
         const config = await getJailConfig(guildId);
         return config ? { setUp: true, channelId: config.jail_channel_id, roleId: config.jail_role_id } : {};
     },
-    save: async () => {},
+    save: async (guildId, values, { guild, before }) => {
+        if (!guild || !('setUp' in values) || values.setUp === before.setUp) return;
+        const me = guild.members.me;
+        if (!me.permissions.has([PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageChannels])) {
+            throw new registry.SettingsError('I need Manage Roles and Manage Channels to set up or remove the jail.', 'setUp');
+        }
+        const result = values.setUp ? await jailFeature.setupJail({ guild, manageHint: '' }) : await jailFeature.removeJail(guild);
+        if (result.error) throw new registry.SettingsError(plain(result.error), 'setUp');
+    },
 });
 
 defineSection({
