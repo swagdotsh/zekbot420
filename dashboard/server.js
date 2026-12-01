@@ -3,6 +3,9 @@ const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const registry = require('../settings');
 const { slashCatalog, prefixCatalog } = require('../commandCatalog');
 const { loginUrl, finishLogin, sessionFrom } = require('./auth');
+const jailFeature = require('../features/jail');
+const { getJailConfig, getJailedUser, getJailedUsers, unjailUser } = require('../jailHandler');
+const { canModerate } = require('../hierarchy');
 
 const MAX_BODY_BYTES = 64 * 1024;
 const RATE_LIMIT = 90;
@@ -98,6 +101,87 @@ async function requireManager(client, session, guildId) {
     return { member, guild: member.guild, sections };
 }
 
+async function requireModerator(client, session, guildId) {
+    const member = await memberFor(client, session, guildId);
+    if (!member) throw new HttpError(404, 'That server isn\'t available.');
+    if (!member.permissions.has(PermissionFlagsBits.ModerateMembers)) throw new HttpError(403, 'You need Timeout Members to manage the jail.');
+    return { member, guild: member.guild };
+}
+
+const plain = (text) => String(text).replace(/<a?:\w+:\d+>/g, '').replace(/\*\*/g, '').trim();
+
+async function jailEntry(guild, row) {
+    const member = guild.members.cache.get(row.user_id) ?? await guild.members.fetch(row.user_id).catch(() => null);
+    return {
+        userId: row.user_id,
+        username: member?.user.username ?? null,
+        name: member?.displayName ?? null,
+        avatar: member?.displayAvatarURL({ size: 128 }) ?? null,
+        inServer: Boolean(member),
+        jailedAt: row.jailed_at == null ? null : Number(row.jailed_at),
+        expiresAt: row.expires_at == null ? null : Number(row.expires_at),
+    };
+}
+
+async function jailState(guild) {
+    const config = await getJailConfig(guild.id);
+    const rows = config ? await getJailedUsers(guild.id) : [];
+    return {
+        setUp: Boolean(config),
+        channelId: config?.jail_channel_id ?? null,
+        roleId: config?.jail_role_id ?? null,
+        jailed: await Promise.all(rows.map((row) => jailEntry(guild, row))),
+    };
+}
+
+async function jailTarget(guild, moderator, userId) {
+    if (!/^\d{17,20}$/.test(String(userId ?? ''))) throw new HttpError(400, 'Pick a member.', { field: 'userId' });
+    const target = guild.members.cache.get(userId) ?? await guild.members.fetch(userId).catch(() => null);
+    if (!target) throw new HttpError(404, 'That member isn\'t in the server.');
+    if (target.id === guild.members.me.id) throw new HttpError(400, 'I can\'t jail myself.');
+    if (target.id !== moderator.id && !canModerate(moderator, target)) throw new HttpError(403, 'That member\'s highest role is higher than or equal to yours.');
+    if (!target.manageable) throw new HttpError(400, 'That member\'s highest role is higher than or equal to mine.');
+    return target;
+}
+
+async function handleJail(client, req, res, session, guildId, parts, cors) {
+    const { guild, member } = await requireModerator(client, session, guildId);
+
+    if (req.method === 'GET' && parts.length === 4) return send(res, 200, await jailState(guild), cors);
+
+    if (req.method === 'POST' && parts.length === 4) {
+        const body = await readJson(req);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'Send an object.');
+        const target = await jailTarget(guild, member, body.userId);
+        let durationMs = null;
+        if (body.duration != null && body.duration !== '') {
+            durationMs = typeof body.duration === 'string' ? jailFeature.parseJailDuration(body.duration) : null;
+            if (!durationMs) throw new HttpError(400, 'Use a duration like 10m, 2h or 1d, or leave it empty.', { field: 'duration' });
+        }
+        const result = await jailFeature.jail({ guild, moderator: member, target, durationMs, setupHint: 'Turn the jail on' });
+        if (result.error) throw new HttpError(400, plain(result.error));
+        console.log(`[dashboard] ${session.uid} jailed ${target.id} in ${guildId}`);
+        return send(res, 200, await jailState(guild), cors);
+    }
+
+    if (req.method === 'DELETE' && parts.length === 5) {
+        const userId = parts[4];
+        const present = /^\d{17,20}$/.test(userId) && (guild.members.cache.has(userId) || await guild.members.fetch(userId).catch(() => null));
+        if (!present && await getJailedUser(guild.id, userId)) {
+            await unjailUser(guild.id, userId);
+            console.log(`[dashboard] ${session.uid} cleared ${userId}'s jail record in ${guildId}`);
+            return send(res, 200, await jailState(guild), cors);
+        }
+        const target = await jailTarget(guild, member, userId);
+        const result = await jailFeature.unjail({ guild, moderator: member, target });
+        if (result.error) throw new HttpError(400, plain(result.error));
+        console.log(`[dashboard] ${session.uid} unjailed ${target.id} in ${guildId}`);
+        return send(res, 200, await jailState(guild), cors);
+    }
+
+    return send(res, 404, { error: 'Not found.' }, cors);
+}
+
 function channelList(guild) {
     const me = guild.members.me;
     return guild.channels.cache
@@ -148,7 +232,7 @@ async function handle(client, req, res) {
     const cors = {
         'Access-Control-Allow-Origin': origin,
         'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-        'Access-Control-Allow-Methods': 'GET, PATCH, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
         'Access-Control-Max-Age': '600',
         Vary: 'Origin',
     };
@@ -199,6 +283,7 @@ async function handle(client, req, res) {
                 name: member.guild.name,
                 icon: guildIcon(member.guild),
                 canManage: sections.length > 0,
+                canJail: member.permissions.has(PermissionFlagsBits.ModerateMembers),
                 sections,
                 isOwner: member.id === member.guild.ownerId,
                 permissions: member.permissions.toArray(),
@@ -212,6 +297,7 @@ async function handle(client, req, res) {
 
     if (parts[1] === 'guilds' && /^\d{17,20}$/.test(parts[2] ?? '')) {
         const guildId = parts[2];
+        if (parts[3] === 'jail') return handleJail(client, req, res, session, guildId, parts, cors);
         const { guild, member, sections } = await requireManager(client, session, guildId);
 
         if (req.method === 'GET' && parts.length === 3) {

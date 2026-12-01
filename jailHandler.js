@@ -63,6 +63,10 @@ async function unjailUser(guildId, userId) {
     return rows[0]?.saved_roles || null;
 }
 
+async function getJailedUsers(guildId) {
+    return await sql`SELECT * FROM jailed_users WHERE guild_id = ${guildId} ORDER BY jailed_at DESC`;
+}
+
 async function getNextJailExpiry() {
     const [row] = await sql`SELECT MIN(expires_at) AS next FROM jailed_users WHERE expires_at > ${Date.now()}`;
     return row?.next == null ? null : Number(row.next);
@@ -72,4 +76,4 @@ async function getExpiredJails() {
     return await sql`SELECT * FROM jailed_users WHERE expires_at IS NOT NULL AND expires_at <= ${Date.now()}`;
 }
 
-module.exports = { initJailDB, getJailConfig, setJailConfig, deleteJailConfig, jailUser, getJailedUser, unjailUser, getExpiredJails, getNextJailExpiry };
+module.exports = { initJailDB, getJailConfig, setJailConfig, deleteJailConfig, jailUser, getJailedUser, getJailedUsers, unjailUser, getExpiredJails, getNextJailExpiry };

@@ -1,5 +1,5 @@
 const { ChannelType, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
-const { getJailConfig, setJailConfig, deleteJailConfig, jailUser, getJailedUser, unjailUser } = require('../jailHandler');
+const { getJailConfig, setJailConfig, deleteJailConfig, jailUser, getJailedUser, getJailedUsers, unjailUser } = require('../jailHandler');
 const { logJail, logUnjail } = require('../log');
 const { parseSimpleDuration, formatLargestUnit } = require('../duration');
 
@@ -92,6 +92,11 @@ async function setupJail({ guild, manageHint }) {
 async function removeJail(guild) {
     const config = await getJailConfig(guild.id);
     if (!config) return { error: 'The jail system is not set up in this server.' };
+
+    for (const row of await getJailedUsers(guild.id)) {
+        await restoreMember(guild, row.user_id).catch(() => null);
+        await unjailUser(guild.id, row.user_id);
+    }
 
     const jailRole = guild.roles.cache.get(config.jail_role_id);
     if (jailRole) {
