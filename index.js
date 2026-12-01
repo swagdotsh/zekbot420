@@ -293,11 +293,28 @@ for (const slashCommand of loadSlashCommands()) {
     client.slashCommands.set(slashCommand.data.name, slashCommand);
 }
 
-async function startupStep(label, step) {
+const STARTUP_RETRY_MS = 60 * 1000;
+const STARTUP_MAX_RETRY_MS = 30 * 60 * 1000;
+
+function retryStartupStep(label, step, delay = STARTUP_RETRY_MS) {
+    setTimeout(async () => {
+        try {
+            await step();
+            console.log(`Startup step recovered (${label})`);
+        } catch (error) {
+            const next = Math.min(delay * 2, STARTUP_MAX_RETRY_MS);
+            console.error(`Startup step failed again (${label}), retrying in ${next / 1000}s: ${error.message}`);
+            retryStartupStep(label, step, next);
+        }
+    }, delay).unref();
+}
+
+async function startupStep(label, step, { retry = false } = {}) {
     try {
         await step();
     } catch (error) {
-        console.error(`Startup step failed (${label}):`, error);
+        console.error(`Startup step failed (${label})${retry ? `, retrying in ${STARTUP_RETRY_MS / 1000}s` : ''}:`, error);
+        if (retry) retryStartupStep(label, step);
     }
 }
 
@@ -311,15 +328,15 @@ client.once('clientReady', async () => {
     if (process.env.DASHBOARD_PORT) dashboardServer = require('./dashboard/server').start(client);
 
     const giveaways = require('./events/giveawayManager');
-    await startupStep('leveling tables', initDB);
-    await startupStep('jail tables', initJailDB);
-    await startupStep('sticky role tables', initStickyRoleDB);
-    await startupStep('sports tables', initNflDB);
-    await startupStep('TTS tables', initTtsDB);
-    await startupStep('ticket tables', initTicketDB);
-    await startupStep('reminder tables', initRemindersDB);
-    await startupStep('AFK tables', initAfkDB);
-    await startupStep('giveaway tables', giveaways.initGiveawayDB);
+    await startupStep('leveling tables', initDB, { retry: true });
+    await startupStep('jail tables', initJailDB, { retry: true });
+    await startupStep('sticky role tables', initStickyRoleDB, { retry: true });
+    await startupStep('sports tables', initNflDB, { retry: true });
+    await startupStep('TTS tables', initTtsDB, { retry: true });
+    await startupStep('ticket tables', initTicketDB, { retry: true });
+    await startupStep('reminder tables', initRemindersDB, { retry: true });
+    await startupStep('AFK tables', initAfkDB, { retry: true });
+    await startupStep('giveaway tables', giveaways.initGiveawayDB, { retry: true });
 
     await startupStep('voice XP loop', () => startVcXPLoop(client));
     await startupStep('jail expiry loop', () => startJailExpiryLoop(client));

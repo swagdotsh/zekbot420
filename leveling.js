@@ -83,7 +83,7 @@ async function setLevelChannel(guildId, channelId) {
     configCache.delete(guildId);
 }
 
-const XP_FLUSH_MS = 5 * 60 * 1000;
+const XP_FLUSH_MS = 30 * 60 * 1000;
 const XP_EVICT_MS = 60 * 60 * 1000;
 const xpStates = new Map();
 const xpLoading = new Map();
