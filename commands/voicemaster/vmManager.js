@@ -415,6 +415,23 @@ async function createJoinChannel(client, guild, category, actorTag) {
     return { joinChannel };
 }
 
+async function moveVoiceMaster(client, guild, category, actorTag) {
+    const config = await getConfig(client, guild.id);
+    if (!config.joinChannelId) return { error: 'VoiceMaster is not set up.' };
+    if (!category || category.type !== ChannelType.GuildCategory) return { error: 'That is not a valid category.' };
+    if (!category.permissionsFor(guild.members.me)?.has(PermissionsBitField.Flags.ManageChannels)) {
+        return { error: `I need **Manage Channels** permission in that category. ${SMIRK}` };
+    }
+
+    const joinChannel = guild.channels.cache.get(config.joinChannelId)
+        ?? await guild.channels.fetch(config.joinChannelId).catch(() => null);
+    if (!joinChannel) return createJoinChannel(client, guild, category, actorTag);
+
+    await joinChannel.setParent(category.id, { lockPermissions: false, reason: `VoiceMaster moved by ${actorTag}` });
+    await setConfig(client, guild.id, { ...config, categoryId: category.id });
+    return { joinChannel };
+}
+
 async function removeVoiceMaster(client, guild, actorTag) {
     const state = ensureState(client);
     const config = await getConfig(client, guild.id);
@@ -726,6 +743,7 @@ module.exports = {
     setupVoiceMaster,
     unsetupVoiceMaster,
     createJoinChannel,
+    moveVoiceMaster,
     removeVoiceMaster,
     getManagedChannel,
     isManagedChannel,

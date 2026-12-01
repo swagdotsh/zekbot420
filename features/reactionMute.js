@@ -1,3 +1,4 @@
+const fs = require('fs');
 const { PermissionFlagsBits, EmbedBuilder } = require('discord.js');
 const { readJson, writeJsonAtomic } = require('../jsonStore');
 const { guildFile } = require('../paths');
@@ -120,7 +121,7 @@ async function existingSetup(guild, manageHint) {
         `Use ${manageHint} to manage it. ${SMIRK}`;
 }
 
-async function setup({ guild, moderator }) {
+async function setup({ guild, moderator, role: chosenRole = null }) {
     const { me, error } = botCheck(guild, 'create the reaction mute role');
     if (error) return { error };
     if (!me.permissions.has(PermissionFlagsBits.ManageChannels)) {
@@ -129,8 +130,8 @@ async function setup({ guild, moderator }) {
 
     const reason = `Reaction mute setup requested by ${moderator.tag}`;
     try {
-        const role = guild.roles.cache.find((r) => r.name === ROLE_NAME)
-            ?? await guild.roles.create({ name: ROLE_NAME, permissions: [], reason });
+        const existing = chosenRole ?? guild.roles.cache.find((r) => r.name === ROLE_NAME);
+        const role = existing ?? await guild.roles.create({ name: ROLE_NAME, permissions: [], reason });
 
         let updatedChannels = 0;
         for (const channel of guild.channels.cache.values()) {
@@ -142,6 +143,7 @@ async function setup({ guild, moderator }) {
         await writeJsonAtomic(configPath(guild.id), {
             roleId: role.id,
             roleName: role.name,
+            createdRole: !existing,
             setupBy: moderator.id,
             setupAt: Date.now(),
         });
@@ -158,4 +160,26 @@ async function setup({ guild, moderator }) {
     }
 }
 
-module.exports = { configPath, readConfig, mute, unmute, existingSetup, setup };
+async function teardown({ guild, moderator }) {
+    const config = await readConfig(guild.id);
+    if (!config?.roleId) return { error: 'Reaction mute is not set up.' };
+
+    const reason = `Reaction mute removed by ${moderator.tag}`;
+    const role = guild.roles.cache.get(config.roleId);
+    if (role) {
+        const created = config.createdRole ?? role.name === ROLE_NAME;
+        if (created && !role.managed && role.position < guild.members.me.roles.highest.position) {
+            await role.delete(reason).catch(() => null);
+        } else {
+            for (const channel of guild.channels.cache.values()) {
+                if (!channel.permissionOverwrites?.cache.has(role.id)) continue;
+                await channel.permissionOverwrites.edit(role, { AddReactions: null }, { reason }).catch(() => null);
+            }
+        }
+    }
+
+    await fs.promises.rm(configPath(guild.id), { force: true });
+    return { content: 'Reaction mute is off.' };
+}
+
+module.exports = { configPath, readConfig, mute, unmute, existingSetup, setup, teardown };

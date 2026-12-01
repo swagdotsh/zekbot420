@@ -213,6 +213,12 @@ Stop sending moderation logs
 
 <sub>Needs Administrator - Works in servers</sub>
 
+#### `/disable reactionmute`
+
+Turn off reaction mute and remove its role or reaction block
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
 #### `/disable socialembeds`
 
 Stop replying to X, Instagram, TikTok and sandbox links

@@ -22,9 +22,17 @@ const sports = require('../nflHandler');
 const { getJailConfig } = require('../jailHandler');
 const downloads = require('../downloads');
 const { ChannelType } = require('discord.js');
+const reactionMute = require('../features/reactionMute');
+const vm = require('../commands/voicemaster/vmManager');
 
 const guildFile = (guildId, name) => path.join(DATA_DIR, String(guildId), name);
 const LOG_CHANNEL_NEEDS = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
+const plain = (text) => String(text).replace(/<a?:\w+:\d+>/g, '').replace(/\*\*/g, '').trim();
+
+async function actorUser({ client, actor }) {
+    const user = actor?.id ? await client?.users.fetch(actor.id).catch(() => null) : null;
+    return { id: actor?.id ?? null, tag: user ? `${user.tag} (dashboard)` : 'the dashboard' };
+}
 
 defineSection({
     id: 'general',
@@ -332,20 +340,34 @@ defineSection({
 defineSection({
     id: 'tickets',
     label: 'Tickets',
-    description: 'Private support tickets. Set them up with /ticket setup first, which makes the category and log channel.',
+    description: 'Private support tickets. Turning them on makes the category and transcript log channel if you don\'t pick existing ones. Turning them off keeps open tickets until they\'re closed.',
     fields: [
-        { key: 'setUp', type: 'boolean', label: 'Set up', default: false, readOnly: true },
-        { key: 'categoryId', type: 'channel', label: 'Ticket category', default: null, readOnly: true },
+        { key: 'setUp', type: 'boolean', label: 'Enabled', default: false },
+        {
+            key: 'categoryId', type: 'channel', label: 'Ticket category (empty = make one; can only be picked when turning tickets on)', default: null,
+            channelTypes: [ChannelType.GuildCategory], botNeeds: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels],
+        },
         { key: 'supportRoles', type: 'roles', label: 'Support roles (can see and handle tickets)', default: [], maxItems: 10 },
         {
-            key: 'logChannelId', type: 'channel', label: 'Transcript log channel', default: null, required: true,
+            key: 'logChannelId', type: 'channel', label: 'Transcript log channel (empty = make one when turning tickets on)', default: null,
             botNeeds: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles],
         },
         { key: 'maxOpenPerUser', type: 'number', label: 'Open tickets each member can have', default: 1, min: 1, max: 10, integer: true },
+        {
+            key: 'panelChannelId', type: 'channel', label: '"Open a ticket" panel channel (changing it posts a new panel, empty = remove it)', default: null,
+            botNeeds: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks],
+        },
     ],
-    validate: (values) => {
-        if (!values.setUp) return 'Set up tickets with /ticket setup first.';
+    validate: (values, { before, changes }) => {
+        if (!values.setUp) {
+            if (before.setUp || Object.keys(changes).every((key) => key === 'setUp')) return null;
+            return 'Turn tickets on to change their settings.';
+        }
         if (!values.supportRoles.length) return { message: 'Tickets need at least one support role.', field: 'supportRoles' };
+        if (before.setUp && 'categoryId' in changes && changes.categoryId !== before.categoryId) {
+            return { message: 'The ticket category can only be picked when turning tickets on. Turn them off and on again to move it.', field: 'categoryId' };
+        }
+        if (before.setUp && changes.logChannelId === null) return { message: 'Tickets need a transcript log channel.', field: 'logChannelId' };
         return null;
     },
     load: async (guildId) => {
@@ -357,15 +379,38 @@ defineSection({
             supportRoles: config.supportRoleIds,
             logChannelId: config.log_channel_id,
             maxOpenPerUser: config.max_open_per_user,
+            panelChannelId: config.panel_channel_id,
         };
     },
-    save: async (guildId, values, { guild }) => {
+    save: async (guildId, values, context) => {
+        const { guild, before } = context;
         if (!guild) return;
-        await tickets.updateTicketSettings(guild, {
-            supportRoleIds: values.supportRoles,
-            logChannelId: values.logChannelId,
-            maxOpenPerUser: values.maxOpenPerUser,
-        });
+        if (values.setUp === false) {
+            if (before.setUp) await tickets.deleteTicketConfig(guildId);
+            return;
+        }
+
+        if (!before.setUp) {
+            const result = await tickets.setupTickets(guild, {
+                categoryId: values.categoryId ?? null,
+                logChannelId: values.logChannelId ?? null,
+                supportRoleIds: values.supportRoles,
+                setupBy: (await actorUser(context)).tag,
+            });
+            if (result.error) throw new registry.SettingsError(plain(result.error));
+            if ('maxOpenPerUser' in values) await tickets.updateTicketSettings(guild, { maxOpenPerUser: values.maxOpenPerUser });
+        } else {
+            await tickets.updateTicketSettings(guild, {
+                supportRoleIds: values.supportRoles,
+                logChannelId: values.logChannelId,
+                maxOpenPerUser: values.maxOpenPerUser,
+            });
+        }
+
+        if ('panelChannelId' in values) {
+            const result = await tickets.movePanel(guild, values.panelChannelId);
+            if (result.error) throw new registry.SettingsError(plain(result.error), 'panelChannelId');
+        }
     },
 });
 
@@ -434,34 +479,70 @@ defineSection({
 defineSection({
     id: 'reactionMute',
     label: 'Reaction mute',
-    description: 'Read only. Set up with /setup reactionmute, which makes the role that stops people reacting.',
+    description: 'A role that stops members reacting anywhere, given with /reactionmute. Turning it on blocks reactions for the role in every channel, using the role you pick or a new "Reaction Muted" role. Turning it off deletes a role the bot made, or lifts the block from one you picked.',
     permission: 'ManageRoles',
     fields: [
-        { key: 'setUp', type: 'boolean', label: 'Set up', default: false, readOnly: true },
-        { key: 'roleId', type: 'role', label: 'Reaction muted role', default: null, readOnly: true },
+        { key: 'setUp', type: 'boolean', label: 'Enabled', default: false },
+        { key: 'roleId', type: 'role', label: 'Reaction muted role (empty = make one; can only be picked when turning it on)', default: null, assignable: true },
     ],
+    validate: (values, { before, changes }) => {
+        if (!('roleId' in changes) || changes.roleId === before.roleId) return null;
+        if (!values.setUp) return { message: 'Turn reaction mute on to pick its role.', field: 'roleId' };
+        if (before.setUp) return { message: 'The role can only be picked when turning reaction mute on. Turn it off and on again to switch roles.', field: 'roleId' };
+        return null;
+    },
     load: async (guildId) => {
-        const config = await readJson(guildFile(guildId, 'reactionmute.json'), null);
+        const config = await reactionMute.readConfig(guildId);
         return config?.roleId ? { setUp: true, roleId: config.roleId } : {};
     },
-    save: async () => {},
+    save: async (guildId, values, context) => {
+        const { guild, before } = context;
+        if (!guild || !('setUp' in values) || values.setUp === before.setUp) return;
+        const moderator = await actorUser(context);
+        const result = values.setUp
+            ? await reactionMute.setup({ guild, moderator, role: values.roleId ? guild.roles.cache.get(values.roleId) : null })
+            : await reactionMute.teardown({ guild, moderator });
+        if (result.error) throw new registry.SettingsError(plain(result.error));
+    },
 });
 
 defineSection({
     id: 'voicemaster',
     label: 'VoiceMaster',
-    description: 'Read only. Set up with /setup voicemaster, which makes the Join to Create channel and its category.',
-    permission: 'ManageChannels',
+    description: 'Members join the Join to Create channel to get their own temporary voice channel in the category. Turning it on makes that channel; turning it off deletes it and every temporary channel.',
+    permission: 'Administrator',
     fields: [
-        { key: 'setUp', type: 'boolean', label: 'Set up', default: false, readOnly: true },
+        { key: 'setUp', type: 'boolean', label: 'Enabled', default: false },
         { key: 'joinChannelId', type: 'channel', label: 'Join to Create channel', default: null, readOnly: true, channelTypes: [ChannelType.GuildVoice] },
-        { key: 'categoryId', type: 'channel', label: 'Category', default: null, readOnly: true, channelTypes: [ChannelType.GuildCategory] },
+        {
+            key: 'categoryId', type: 'channel', label: 'Category (changing it moves the Join to Create channel)', default: null,
+            channelTypes: [ChannelType.GuildCategory], botNeeds: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels],
+        },
     ],
+    validate: (values, { before, changes }) => {
+        if (values.setUp && !values.categoryId) return { message: 'Pick a category for VoiceMaster.', field: 'categoryId' };
+        if (!values.setUp && !before.setUp && 'categoryId' in changes) return { message: 'Turn VoiceMaster on to pick its category.', field: 'categoryId' };
+        return null;
+    },
     load: async (guildId) => {
         const config = await readJson(guildFile(guildId, 'voicemaster.json'), null);
         return config?.joinChannelId ? { setUp: true, joinChannelId: config.joinChannelId, categoryId: config.categoryId ?? null } : {};
     },
-    save: async () => {},
+    save: async (guildId, values, context) => {
+        const { guild, client, before } = context;
+        if (!guild || !client) return;
+        const { tag } = await actorUser(context);
+        if (values.setUp === false) {
+            if (before.setUp) await vm.removeVoiceMaster(client, guild, tag);
+            return;
+        }
+
+        const category = guild.channels.cache.get(values.categoryId ?? before.categoryId);
+        let result = null;
+        if (!before.setUp) result = await vm.createJoinChannel(client, guild, category, tag);
+        else if ('categoryId' in values && values.categoryId !== before.categoryId) result = await vm.moveVoiceMaster(client, guild, category, tag);
+        if (result?.error) throw new registry.SettingsError(plain(result.error), 'categoryId');
+    },
 });
 
 module.exports = registry;
