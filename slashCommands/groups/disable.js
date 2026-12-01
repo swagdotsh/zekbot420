@@ -8,6 +8,7 @@ const colorRoles = require('../../colorRoles');
 const { store: streakStore } = require('../../streaks');
 const { store: downloadStore } = require('../../downloads');
 const { ok, fail } = require('../../ui');
+const reactionMute = require('../../features/reactionMute');
 
 const modlog = require('../moderation/modlog');
 const starboard = require('../moderation/starboard');
@@ -63,6 +64,13 @@ module.exports = defineGroup({
         }),
         { name: 'jail', description: 'Remove the jail role, channel and settings', module: require('../moderation/jail/unsetupjail') },
         simple('modlog', 'Stop sending moderation logs', PermissionFlagsBits.Administrator, (i) => modlog.runDisable(i)),
+        simple('reactionmute', 'Turn off reaction mute and remove its role or reaction block', PermissionFlagsBits.ManageRoles, async (interaction) => {
+            const current = await reactionMute.readConfig(interaction.guild.id);
+            if (!current?.roleId) return interaction.reply({ content: fail('Reaction mute is not set up in this server.'), flags: MessageFlags.Ephemeral });
+            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+            const result = await reactionMute.teardown({ guild: interaction.guild, moderator: interaction.user });
+            return interaction.editReply(result.error ? fail(result.error) : ok('Reaction mute is off. Set it up again with `/setup reactionmute`.'));
+        }),
         simple('socialembeds', 'Stop replying to X, Instagram, TikTok and sandbox links', PermissionFlagsBits.ManageGuild, async (interaction) => {
             const current = await getSocialConfig(interaction.guild.id);
             if (!current.enabled) {

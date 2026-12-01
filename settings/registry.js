@@ -203,6 +203,8 @@ async function updateSection(guildId, id, patch, actor = {}) {
     }
 
     const before = await getSectionValues(guildId, id);
+    context.before = before;
+    context.changes = clean;
     if (section.validate) {
         const problem = await section.validate({ ...before, ...clean }, context);
         if (problem) throw new SettingsError(problem.message ?? problem, problem.field);

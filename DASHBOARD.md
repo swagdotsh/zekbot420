@@ -227,11 +227,13 @@ Send `null` to clear a field (for example a channel, which turns that feature of
 | `leveling` | On or off, level-up channel, XP per message, leaderboard and level roles (`roles` is a `list` of `{ level, roleId }`). Turning it off keeps XP and level roles but resets the other settings | Manage Server |
 | `starboard` | Channel (empty turns it off), reactions needed, self-stars and the emoji | Manage Server |
 | `birthdays` | The announcement channel and birthday role | Manage Roles |
-| `tickets` | Support roles, transcript log channel and open tickets per member. Only works after `/ticket setup`; `setUp` and `categoryId` are read only. Changing support roles updates who can see the category and log channel | Manage Server |
+| `tickets` | On or off (`setUp`), category, support roles, transcript log channel, open tickets per member and the "Open a ticket" panel channel. Turning it on needs at least one support role, and makes a category and log channel when those are empty. The category can only be picked when turning it on. Changing support roles updates who can see the category and log channel, and changing `panelChannelId` posts a new panel and deletes the old one (empty removes it). Turning it off keeps open tickets until they're closed | Manage Server |
 | `tts` | An extra text channel read out by `/tts`, besides the voice channel's chat | Manage Server |
 | `stickyRoles` | On or off and the roles members get back when they rejoin | Manage Roles |
 | `sportsAlerts` | Where NFL and NBA follow pings go for members who made this their home server (empty = DMs) | Manage Server |
-| `jail`, `reactionMute`, `voicemaster` | Read only: whether they're set up and the channels and roles they made. They're set up and removed with `/setup` and `/disable`, because that creates roles and channels | Manage Roles (VoiceMaster: Manage Channels) |
+| `reactionMute` | On or off (`setUp`) and the role. Turning it on blocks reactions for the role in every channel, using `roleId` or a new "Reaction Muted" role when it's empty. The role can only be picked when turning it on. Turning it off deletes the role if the bot made it, or lifts the block from a role you picked | Manage Roles |
+| `voicemaster` | On or off (`setUp`) and the category. Turning it on needs `categoryId` and makes the Join to Create channel there (`joinChannelId`, read only). Changing the category moves that channel. Turning it off deletes it and every temporary channel | Administrator |
+| `jail` | Read only: whether it's set up and the channel and role it made. It's set up and removed with `/setup jail` and `/disable jail` | Manage Roles |
 
 Field types:
 

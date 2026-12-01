@@ -237,6 +237,26 @@ async function postPanel(channel) {
     return { message };
 }
 
+async function movePanel(guild, channelId) {
+    const config = await getTicketConfig(guild.id);
+    if (!config) return { error: `Tickets aren't set up yet. ${SMIRK}` };
+
+    if (channelId) {
+        const channel = guild.channels.cache.get(channelId);
+        if (!channel) return { error: `That channel isn't in this server. ${SMIRK}` };
+        const result = await postPanel(channel);
+        if (result.error) return result;
+    } else {
+        await sql`UPDATE ticket_config SET panel_channel_id = NULL, panel_message_id = NULL WHERE guild_id = ${guild.id}`;
+    }
+
+    const oldChannel = config.panel_channel_id ? guild.channels.cache.get(config.panel_channel_id) : null;
+    if (oldChannel?.isTextBased() && config.panel_message_id) {
+        await oldChannel.messages.delete(config.panel_message_id).catch(() => {});
+    }
+    return {};
+}
+
 async function openTicket(guild, member, reason) {
     const config = await getTicketConfig(guild.id);
     if (!config) return { error: `Tickets aren't set up on this server anymore. ${SMIRK}` };
@@ -521,6 +541,7 @@ module.exports = {
     isStaff,
     setupTickets,
     postPanel,
+    movePanel,
     claimTicket,
     closeTicket,
     setTicketAccess,
