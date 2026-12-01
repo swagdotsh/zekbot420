@@ -106,15 +106,18 @@ async function removeJail(guild) {
     const config = await getJailConfig(guild.id);
     if (!config) return { error: 'The jail system is not set up in this server.' };
 
+    let released = 0;
     for (const row of await getJailedUsers(guild.id)) {
         let restored;
         try {
             restored = await restoreMember(guild, row.user_id);
         } catch (error) {
             console.error(`Failed to release ${row.user_id} from jail in ${guild.id}:`, error);
-            return { error: `I couldn't give <@${row.user_id}> their roles back, so I left the jail as it is. Check that my role is above theirs and try again.` };
+            const already = released ? ` I'd already released ${released} ${released === 1 ? 'member' : 'members'}.` : '';
+            return { error: `I couldn't give <@${row.user_id}> their roles back, so I stopped removing the jail.${already} The jail role, channel and everyone still in jail are left as they are. Check that my role is above theirs and try again.` };
         }
         if (restored === false) await unjailUser(guild.id, row.user_id);
+        released++;
     }
 
     const jailRole = guild.roles.cache.get(config.jail_role_id);
