@@ -136,7 +136,7 @@ async function jailState(guild) {
 
 async function jailTarget(guild, moderator, userId) {
     if (!/^\d{17,20}$/.test(String(userId ?? ''))) throw new HttpError(400, 'Pick a member.', { field: 'userId' });
-    const target = guild.members.cache.get(userId) ?? await guild.members.fetch(userId).catch(() => null);
+    const target = await jailFeature.fetchMember(guild, userId);
     if (!target) throw new HttpError(404, 'That member isn\'t in the server.');
     if (target.id === guild.members.me.id) throw new HttpError(400, 'I can\'t jail myself.');
     if (target.id !== moderator.id && !canModerate(moderator, target)) throw new HttpError(403, 'That member\'s highest role is higher than or equal to yours.');
@@ -166,7 +166,7 @@ async function handleJail(client, req, res, session, guildId, parts, cors) {
 
     if (req.method === 'DELETE' && parts.length === 5) {
         const userId = parts[4];
-        const present = /^\d{17,20}$/.test(userId) && (guild.members.cache.has(userId) || await guild.members.fetch(userId).catch(() => null));
+        const present = /^\d{17,20}$/.test(userId) && await jailFeature.fetchMember(guild, userId);
         if (!present && await getJailedUser(guild.id, userId)) {
             await unjailUser(guild.id, userId);
             console.log(`[dashboard] ${session.uid} cleared ${userId}'s jail record in ${guildId}`);

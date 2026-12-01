@@ -1,4 +1,4 @@
-const { ChannelType, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const { ChannelType, EmbedBuilder, PermissionFlagsBits, RESTJSONErrorCodes } = require('discord.js');
 const { getJailConfig, setJailConfig, deleteJailConfig, jailUser, getJailedUser, getJailedUsers, unjailUser } = require('../jailHandler');
 const { logJail, logUnjail } = require('../log');
 const { parseSimpleDuration, formatLargestUnit } = require('../duration');
@@ -9,8 +9,21 @@ const RESTRICTED_TYPES = [ChannelType.GuildText, ChannelType.GuildVoice, Channel
 
 const parseJailDuration = (input) => parseSimpleDuration(input, 'mhd');
 
+const GONE = [RESTJSONErrorCodes.UnknownMember, RESTJSONErrorCodes.UnknownUser];
+
+async function fetchMember(guild, userId) {
+    const cached = guild.members.cache.get(userId);
+    if (cached) return cached;
+    try {
+        return await guild.members.fetch(userId);
+    } catch (error) {
+        if (GONE.includes(error.code)) return null;
+        throw error;
+    }
+}
+
 async function restoreMember(guild, userId) {
-    const member = guild.members.cache.get(userId) || await guild.members.fetch(userId).catch(() => null);
+    const member = await fetchMember(guild, userId);
     if (!member) return false;
 
     const jailed = await getJailedUser(guild.id, userId);
@@ -94,8 +107,14 @@ async function removeJail(guild) {
     if (!config) return { error: 'The jail system is not set up in this server.' };
 
     for (const row of await getJailedUsers(guild.id)) {
-        await restoreMember(guild, row.user_id).catch(() => null);
-        await unjailUser(guild.id, row.user_id);
+        let restored;
+        try {
+            restored = await restoreMember(guild, row.user_id);
+        } catch (error) {
+            console.error(`Failed to release ${row.user_id} from jail in ${guild.id}:`, error);
+            return { error: `I couldn't give <@${row.user_id}> their roles back, so I left the jail as it is. Check that my role is above theirs and try again.` };
+        }
+        if (restored === false) await unjailUser(guild.id, row.user_id);
     }
 
     const jailRole = guild.roles.cache.get(config.jail_role_id);
@@ -110,4 +129,4 @@ async function removeJail(guild) {
     return { content: '✅ The jail system has been removed.' };
 }
 
-module.exports = { parseJailDuration, restoreMember, jail, unjail, setupJail, removeJail };
+module.exports = { parseJailDuration, fetchMember, restoreMember, jail, unjail, setupJail, removeJail };
