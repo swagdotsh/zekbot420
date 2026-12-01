@@ -2,6 +2,7 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
 const RESYNC_MS = 6 * 60 * 60 * 1000;
 const MIN_DELAY_MS = 1000;
 const RETRY_MS = 60 * 1000;
+const MAX_RETRY_MS = 15 * 60 * 1000;
 const FAILED_ITEM_RETRY_MS = 30 * 60 * 1000;
 
 const schedulers = new Map();
@@ -11,6 +12,7 @@ function createDueScheduler(name, { runDue, getNextDue }) {
     let scheduledAt = null;
     let running = false;
     let notifiedWhileRunning = null;
+    let failures = 0;
 
     function schedule(at) {
         if (timer) clearTimeout(timer);
@@ -28,12 +30,16 @@ function createDueScheduler(name, { runDue, getNextDue }) {
         try {
             const hadFailures = await runDue();
             let next = await getNextDue();
+            failures = 0;
             if (hadFailures) next = Math.min(next ?? Infinity, Date.now() + FAILED_ITEM_RETRY_MS);
             if (notifiedWhileRunning !== null) next = next === null ? notifiedWhileRunning : Math.min(next, notifiedWhileRunning);
             schedule(next);
         } catch (error) {
-            console.error(`[${name}] due check failed, retrying in a minute:`, error);
-            schedule(Date.now() + RETRY_MS);
+            const delay = Math.min(RETRY_MS * 2 ** failures, MAX_RETRY_MS);
+            failures++;
+            if (failures === 1) console.error(`[${name}] due check failed, retrying in ${delay / 1000}s:`, error);
+            else console.error(`[${name}] due check failed again (${failures} in a row), retrying in ${delay / 1000}s: ${error.message}`);
+            schedule(Date.now() + delay);
         } finally {
             running = false;
         }
