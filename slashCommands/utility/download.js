@@ -10,11 +10,11 @@ module.exports = {
         .addStringOption((opt) =>
             opt.setName('url').setDescription('The video link').setRequired(true)
         )
-        .setIntegrationTypes(0)
-        .setContexts(InteractionContextType.Guild),
+        .setIntegrationTypes(0, 1)
+        .setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel),
 
     async execute(interaction) {
-        if (!(await isEnabled(interaction.guildId))) {
+        if (interaction.guild && !(await isEnabled(interaction.guildId))) {
             return interaction.reply({
                 content: fail('Downloads are off in this server. Someone with Manage Server can turn them on with `/setup downloads` or on the dashboard.'),
                 flags: MessageFlags.Ephemeral,
