@@ -375,6 +375,23 @@ function buildContent(post, skipped) {
     return [header, body, footer].filter(Boolean).join('\n');
 }
 
+const ALL_PLATFORMS = { x: true, instagram: true, tiktok: true, sandbox: true };
+
+function fetchPost(link) {
+    if (link.type === 'x') return fetchXPost(link.handle, link.id);
+    if (link.type === 'tiktok') return fetchTikTokPost(link);
+    if (link.type === 'sandbox') return fetchSandboxPost(link.id);
+    return fetchInstagramPost(link.kind, link.id);
+}
+
+async function renderLink(link, guild, canAttach) {
+    const post = await fetchPost(link);
+    const { files, skipped } = canAttach
+        ? await downloadMedia(post, guild)
+        : { files: [], skipped: post.media.map((m) => m.link ?? candidateUrl(m.candidates[0])) };
+    return { content: buildContent(post, skipped), files, allowedMentions: { parse: [] } };
+}
+
 const userCooldowns = new Map();
 
 function findLinks(content, config) {
@@ -450,23 +467,7 @@ async function handleSocialEmbed(message) {
         if (!status) return;
 
         try {
-            const post = link.type === 'x'
-                ? await fetchXPost(link.handle, link.id)
-                : link.type === 'tiktok'
-                    ? await fetchTikTokPost(link)
-                    : link.type === 'sandbox'
-                        ? await fetchSandboxPost(link.id)
-                        : await fetchInstagramPost(link.kind, link.id);
-
-            const { files, skipped } = canAttach
-                ? await downloadMedia(post, message.guild)
-                : { files: [], skipped: post.media.map((m) => m.link ?? candidateUrl(m.candidates[0])) };
-
-            await status.edit({
-                content: buildContent(post, skipped),
-                files,
-                allowedMentions: { parse: [] },
-            });
+            await status.edit(await renderLink(link, message.guild, canAttach));
         } catch (error) {
             console.warn(`[socialEmbeds] ${link.type} ${link.id}:`, error.message);
             await status.edit({ content: fail("Couldn't load that post. It may be private, deleted, or age-restricted.") }).catch(() => {});
@@ -482,6 +483,9 @@ setInterval(() => {
 
 module.exports = {
     handleSocialEmbed,
+    renderLink,
+    ALL_PLATFORMS,
+    PLATFORM_NAMES,
     calledContent,
     TRIGGERS,
     getConfig,
