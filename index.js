@@ -320,7 +320,7 @@ async function startupStep(label, step, { retry = false } = {}) {
 
 client.once('clientReady', async () => {
     console.log(`Logged in as ${client.user.tag}`);
-    client.user.setActivity('the national football league', {type: 3}); // watching [...]
+    client.user.setActivity('zekbot420.swagrelated.com', {type: 0});
     startBumpReminderLoop(client);
     startVcBanLoop();
     syncPerks(client).catch((error) => console.error('Failed to sync booster perks:', error));
