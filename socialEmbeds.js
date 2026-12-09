@@ -1,5 +1,5 @@
 const path = require('path');
-const { AttachmentBuilder, PermissionFlagsBits } = require('discord.js');
+const { AttachmentBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const { readJson, updateJson } = require('./jsonStore');
 const { DATA_DIR } = require('./paths');
 const { fetchLimited, fetchWithInfo } = require('./safeFetch');
@@ -393,6 +393,8 @@ async function renderLink(link, guild, canAttach) {
 }
 
 const userCooldowns = new Map();
+const pendingHides = new Map();
+const HIDE_WINDOW_MS = 60 * 1000;
 
 function findLinks(content, config) {
     const links = [];
@@ -455,8 +457,8 @@ async function handleSocialEmbed(message) {
     userCooldowns.set(message.author.id, now + USER_COOLDOWN_MS);
 
     if (config.hideOriginalEmbed && perms.has(PermissionFlagsBits.ManageMessages)) {
-        message.suppressEmbeds(true).catch(() => {});
-        setTimeout(() => message.suppressEmbeds(true).catch(() => {}), 3000).unref?.();
+        pendingHides.set(message.id, now + HIDE_WINDOW_MS);
+        hideEmbeds(message);
     }
 
     for (const link of links) {
@@ -476,13 +478,29 @@ async function handleSocialEmbed(message) {
     }
 }
 
+function hideEmbeds(message) {
+    message.suppressEmbeds(true).catch((error) => console.warn('[socialEmbeds] could not hide link preview:', error.message));
+}
+
+function handleSocialEmbedUpdate(message) {
+    const until = pendingHides.get(message.id);
+    if (!until) return;
+    if (until < Date.now()) {
+        pendingHides.delete(message.id);
+        return;
+    }
+    if (message.embeds?.length && !message.flags?.has(MessageFlags.SuppressEmbeds)) hideEmbeds(message);
+}
+
 setInterval(() => {
     const now = Date.now();
     for (const [userId, until] of userCooldowns) if (until < now) userCooldowns.delete(userId);
+    for (const [messageId, until] of pendingHides) if (until < now) pendingHides.delete(messageId);
 }, 60 * 1000).unref();
 
 module.exports = {
     handleSocialEmbed,
+    handleSocialEmbedUpdate,
     renderLink,
     ALL_PLATFORMS,
     PLATFORM_NAMES,
