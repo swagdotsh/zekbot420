@@ -63,7 +63,7 @@ const {isConnectionAlive} = require('./voiceConnection');
 const {handle: handleStickyRoles} = require('./stickyrolesHandler');
 const {loadSlashCommands} = require('./slashLoader');
 const {initPrefixes, getPrefix, runWithPrefix} = require('./prefix');
-const {handleSocialEmbed} = require('./socialEmbeds');
+const {handleSocialEmbed, handleSocialEmbedUpdate} = require('./socialEmbeds');
 const {gatewayPlatformOptions} = require('./platformIcon');
 const {handleConfessionInteraction} = require('./confessions');
 const {handleBumpMessage, startBumpReminderLoop} = require('./bumpReminders');
@@ -460,6 +460,8 @@ client.on('messageUpdate', async (oldMessage, newMessage) => {
         if (newMessage.partial) {
             newMessage = await newMessage.fetch().catch(() => null);
         }
+
+        if (newMessage) handleSocialEmbedUpdate(newMessage);
 
         if (newMessage?.guild && newMessage.author?.bot) {
             await handleBumpMessage(newMessage).catch(console.error);
