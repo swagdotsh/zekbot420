@@ -65,7 +65,7 @@ const SECTIONS = [
     },
     {
         title: 'Games',
-        commands: ['game'],
+        commands: ['game', 'juul'],
     },
     {
         title: 'Tools',
