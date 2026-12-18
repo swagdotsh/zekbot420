@@ -1300,7 +1300,7 @@ Download a video (up to 4 minutes) from a link
 
 - `url` (required, text): The video link
 
-<sub>Works in servers</sub>
+<sub>Works anywhere, including DMs and servers without the bot</sub>
 
 ## Images
 
@@ -1369,6 +1369,22 @@ Start a flag guessing game in this channel
 Top flag guessers in this server
 
 <sub>Works in servers</sub>
+
+### /juul
+
+Hit your juul
+
+#### `/juul hit`
+
+Take a puff
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/juul charge`
+
+Charge your juul back to full
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
 
 ## Tools
 
