@@ -23,6 +23,7 @@
     "@discordjs/opus": "^0.10.0",
     "@discordjs/voice": "^0.19.2",
     "@ffprobe-installer/ffprobe": "^2.1.2",
+    "@huggingface/transformers": "^4.3.2",
     "axios": "^1.20.0",
     "discord-html-transcripts": "^3.3.0",
     "discord.js": "^14.27.0",
@@ -35,7 +36,8 @@
     "postgres": "^3.4.9",
     "r6-data.js": "^3.3.1",
     "r6api.js-next": "^4.5.5",
-    "sharp": "^0.35.4"
+    "sharp": "^0.35.4",
+    "tesseract.js": "^7.0.0"
   },
   "overrides": {
     "react": "19.1.1",

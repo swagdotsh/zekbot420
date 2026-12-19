@@ -9,14 +9,19 @@ Every slash command added on the `features/new-commands` branch, grouped by feat
 - [Booster perks](#booster-perks)
 - [Reaction roles and color roles](#reaction-roles-and-color-roles)
 - [Community](#community)
+- [Server stats](#server-stats)
 - [Moderation](#moderation)
+- [Tickets](#tickets)
+- [Server protection](#server-protection)
 - [last.fm](#lastfm)
 - [Music](#music)
 - [Movies and TV](#movies-and-tv)
 - [Social profiles](#social-profiles)
 - [Video downloads](#video-downloads)
 - [Images](#images)
+- [Transcribing](#transcribing)
 - [Games](#games)
+- [Roleplay and family](#roleplay-and-family)
 - [Tools](#tools)
 - [Prefix commands](#prefix-commands)
 - [Renamed commands](#renamed-commands)
@@ -442,6 +447,80 @@ Show the booster perks
 
 <sub>Needs Manage Server - Works in servers</sub>
 
+### /boosterrole
+
+Boosters can make their own role with a name, color and icon
+
+#### `/boosterrole create`
+
+Make your booster role
+
+- `name` (required, text): The role's name
+- `color` (optional, text): A hex color like #ff66cc
+
+<sub>Works in servers</sub>
+
+#### `/boosterrole name`
+
+Rename your booster role
+
+- `name` (required, text): The new name
+
+<sub>Works in servers</sub>
+
+#### `/boosterrole color`
+
+Change your booster role's color
+
+- `color` (required, text): A hex color like #ff66cc, or "none"
+
+<sub>Works in servers</sub>
+
+#### `/boosterrole icon`
+
+Give your booster role an icon (needs boost level 2)
+
+- `emoji` (optional, text): An emoji, or a custom emoji
+- `image` (optional, file): Or an image, up to 256 KB
+
+<sub>Works in servers</sub>
+
+#### `/boosterrole delete`
+
+Delete your booster role
+
+<sub>Works in servers</sub>
+
+#### `/boosterrole setup`
+
+Turn booster roles on (Manage Roles)
+
+- `above` (optional, role): Put new booster roles right above this role (default: right below mine)
+
+<sub>Works in servers</sub>
+
+#### `/boosterrole disable`
+
+Turn booster roles off (Manage Roles)
+
+- `delete_roles` (optional, true/false): Delete every booster role too (default: no)
+
+<sub>Works in servers</sub>
+
+#### `/boosterrole remove`
+
+Delete someone's booster role (Manage Roles)
+
+- `user` (required, user): Whose role
+
+<sub>Works in servers</sub>
+
+#### `/boosterrole list`
+
+See every booster role (Manage Roles)
+
+<sub>Works in servers</sub>
+
 ## Reaction roles and color roles
 
 Roles with moderator permissions (Administrator, Manage Server, Ban Members and so on) can't be given out by reacting. Color roles are created right under the bot's highest role so the color shows, and the panel in the colors channel updates every time a color is added or removed. Members can only wear one color at a time.
@@ -801,6 +880,201 @@ Remove a sticky role from a user
 
 <sub>Needs Manage Server - Works in servers</sub>
 
+### /autoresponder
+
+Reply automatically when someone says something
+
+#### `/autoresponder add`
+
+Add or replace an auto response
+
+- `trigger` (required, text): What sets it off (not case sensitive)
+- `response` (optional, text): What I say. {user} {username} {displayname} {server} {channel} {membercount}
+- `match` (optional, text, one of: Message is exactly the trigger, Message contains the trigger, Message starts with the trigger, Message has the word the trigger): How the message has to match (default: contains)
+- `react` (optional, text): Also react with this emoji
+- `reply` (optional, true/false): Reply to the message instead of just sending (default: yes)
+- `delete` (optional, true/false): Delete the message that set it off (default: no)
+- `channel` (optional, channel): Only respond in this channel or category
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/autoresponder remove`
+
+Remove an auto response
+
+- `trigger` (required, text, suggests as you type): The trigger to remove
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/autoresponder list`
+
+See every auto response
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/autoresponder clear`
+
+Remove every auto response
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+### /badge
+
+Give a role to members who wear the server tag or rep the server in their status
+
+#### `/badge setup`
+
+Pick the role to give out
+
+- `role` (required, role): The badge role
+- `server_tag` (optional, true/false): Give it to people wearing this server's tag (default: on)
+- `log_channel` (optional, channel): Post when the role is given or taken
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/badge addtext`
+
+Give the role to people with this text in their custom status
+
+- `text` (required, text): Like your vanity link, such as /myserver or discord.gg/myserver
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/badge removetext`
+
+Stop looking for some status text
+
+- `text` (required, text, suggests as you type): The text to stop looking for
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/badge sync`
+
+Check everyone now instead of waiting
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/badge settings`
+
+See how badges are set up
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/badge disable`
+
+Stop giving out the badge role
+
+- `take_back` (optional, true/false): Take the role back from people who got it this way (default: no)
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+## Server stats
+
+Messages, voice time, reactions, joins and leaves are counted from the moment the bot is updated, so stats fill in over time. Days are in UTC, the last 120 days are kept, bots aren't counted, and AFK channel time doesn't count as voice time.
+
+### /stats
+
+Server activity stats
+
+#### `/stats overview`
+
+Members, messages, voice and reactions at a glance
+
+- `days` (optional, whole number, one of: Last 7 days, Last 14 days, Last 30 days, Last 90 days): How far back to look (default: 7 days)
+
+<sub>Works in servers</sub>
+
+#### `/stats messages`
+
+Messages per day, top chatters and top channels
+
+- `days` (optional, whole number, one of: Last 7 days, Last 14 days, Last 30 days, Last 90 days): How far back to look (default: 7 days)
+
+<sub>Works in servers</sub>
+
+#### `/stats voice`
+
+Time in voice per day and who talks the most
+
+- `days` (optional, whole number, one of: Last 7 days, Last 14 days, Last 30 days, Last 90 days): How far back to look (default: 7 days)
+
+<sub>Works in servers</sub>
+
+#### `/stats reactions`
+
+Reactions per day and top reactors
+
+- `days` (optional, whole number, one of: Last 7 days, Last 14 days, Last 30 days, Last 90 days): How far back to look (default: 7 days)
+
+<sub>Works in servers</sub>
+
+#### `/stats growth`
+
+Joins, leaves and member count over time
+
+- `days` (optional, whole number, one of: Last 7 days, Last 14 days, Last 30 days, Last 90 days): How far back to look (default: 7 days)
+
+<sub>Works in servers</sub>
+
+#### `/stats roles`
+
+Roles by member count
+
+<sub>Works in servers</sub>
+
+#### `/stats channels`
+
+The busiest text and voice channels
+
+- `days` (optional, whole number, one of: Last 7 days, Last 14 days, Last 30 days, Last 90 days): How far back to look (default: 7 days)
+
+<sub>Works in servers</sub>
+
+#### `/stats member`
+
+One member's messages, voice time and reactions
+
+- `user` (optional, user): Who to look at (default: you)
+- `days` (optional, whole number, one of: Last 7 days, Last 14 days, Last 30 days, Last 90 days): How far back to look (default: 7 days)
+
+<sub>Works in servers</sub>
+
+### /seen
+
+When someone last sent a message or was in voice here
+
+#### `/seen`
+
+When someone last sent a message or was in voice here
+
+- `user` (required, user): Who to look up
+
+<sub>Works in servers</sub>
+
+### /oldest
+
+The oldest Discord accounts in this server
+
+#### `/oldest`
+
+The oldest Discord accounts in this server
+
+- `count` (optional, whole number): How many to show (default: 10)
+
+<sub>Works in servers</sub>
+
+### /youngest
+
+The newest Discord accounts in this server
+
+#### `/youngest`
+
+The newest Discord accounts in this server
+
+- `count` (optional, whole number): How many to show (default: 10)
+
+<sub>Works in servers</sub>
+
 ## Moderation
 
 ### /warn
@@ -1016,6 +1290,14 @@ Delete your VoiceMaster VC
 
 <sub>Works in servers</sub>
 
+#### `/vc info`
+
+See who owns a VoiceMaster VC and how it's set up
+
+- `channel` (optional, channel): Which VC (default: the one you're in)
+
+<sub>Works in servers</sub>
+
 #### `/vc ban add`
 
 Ban a member from joining voice channels
@@ -1039,6 +1321,352 @@ Let a member join voice channels again
 List VC banned members
 
 <sub>Needs Move Members - Works in servers</sub>
+
+### /punishmessage
+
+Change what members are told when they're banned, kicked, timed out, warned or jailed
+
+#### `/punishmessage set`
+
+Use your own message
+
+- `action` (required, text, one of: Ban, Kick, Timeout, Warning, Jail): Which punishment
+- `message` (required, text): Placeholders: {user} {server} {moderator} {reason} {duration} {warns}
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/punishmessage reset`
+
+Go back to the default message
+
+- `action` (required, text, one of: Ban, Kick, Timeout, Warning, Jail): Which punishment
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/punishmessage toggle`
+
+Turn the message on or off
+
+- `action` (required, text, one of: Ban, Kick, Timeout, Warning, Jail): Which punishment
+- `enabled` (required, true/false): Send the message?
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/punishmessage preview`
+
+See what the message looks like
+
+- `action` (required, text, one of: Ban, Kick, Timeout, Warning, Jail): Which punishment
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/punishmessage list`
+
+See every punishment message
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+### /appeals
+
+Let banned members appeal their ban
+
+#### `/appeals setup`
+
+Turn on appeals and pick where they go
+
+- `channel` (required, channel): Where appeals are posted for moderators
+- `ping` (optional, role): Role to ping for new appeals
+- `cooldown` (optional, whole number): Days to wait after a denied appeal before appealing again (default: 7)
+
+<sub>Needs Ban Members - Works in servers</sub>
+
+#### `/appeals questions`
+
+Change the questions banned members answer
+
+<sub>Needs Ban Members - Works in servers</sub>
+
+#### `/appeals settings`
+
+See how appeals are set up
+
+<sub>Needs Ban Members - Works in servers</sub>
+
+#### `/appeals disable`
+
+Stop taking appeals
+
+<sub>Needs Ban Members - Works in servers</sub>
+
+## Tickets
+
+When a ticket closes, its transcript goes to the log channel as an HTML page, a `.txt` file, or both, and the person who opened it gets a copy unless that's turned off. Change both with `/ticket config`.
+
+### /ticket
+
+Support tickets
+
+#### `/ticket setup`
+
+Set up tickets (Manage Server)
+
+- `support-role` (required, role): Role that handles tickets
+- `support-role-2` (optional, role): Another role that handles tickets
+- `category` (optional, channel): Category for ticket channels (created if left out)
+- `log-channel` (optional, channel): Where transcripts go (created if left out)
+
+<sub>Works in servers</sub>
+
+#### `/ticket panel`
+
+Post the "Open a ticket" button (Manage Server)
+
+- `channel` (optional, channel): Channel to post in (defaults to this one)
+
+<sub>Works in servers</sub>
+
+#### `/ticket config`
+
+Change ticket settings, or see them with no options (Manage Server)
+
+- `transcript` (optional, text, one of: HTML page (looks like Discord), Text file (.txt), Both, Don't save transcripts): How closed tickets are saved to the log channel
+- `dm-transcript` (optional, true/false): Send the person who opened the ticket a copy when it closes
+- `max-open` (optional, whole number): How many open tickets each member can have
+- `log-channel` (optional, channel): Where transcripts and ticket logs go
+- `add-support-role` (optional, role): Let another role see and handle tickets
+- `remove-support-role` (optional, role): Stop a role from handling tickets
+
+<sub>Works in servers</sub>
+
+#### `/ticket disable`
+
+Turn tickets off (Manage Server)
+
+<sub>Works in servers</sub>
+
+#### `/ticket add`
+
+Add someone to this ticket
+
+- `user` (required, user): Who to add
+
+<sub>Works in servers</sub>
+
+#### `/ticket remove`
+
+Remove someone from this ticket
+
+- `user` (required, user): Who to remove
+
+<sub>Works in servers</sub>
+
+#### `/ticket rename`
+
+Rename this ticket
+
+- `name` (required, text): New channel name
+
+<sub>Works in servers</sub>
+
+#### `/ticket claim`
+
+Claim this ticket
+
+<sub>Works in servers</sub>
+
+#### `/ticket close`
+
+Close this ticket
+
+- `reason` (optional, text): Why it was closed
+
+<sub>Works in servers</sub>
+
+## Server protection
+
+Anti-nuke, role caps and role guards read the audit log, so the bot needs `View Audit Log`, and its role has to be above the roles and people it acts on. The server owner is never punished, and only the owner can choose who anti-nuke trusts. Link filtering uses Discord's own AutoMod, so it keeps working while the bot is offline.
+
+### /antinuke
+
+Stop raids and rogue staff from wrecking the server
+
+#### `/antinuke enable`
+
+Turn anti-nuke on
+
+- `punishment` (optional, text, one of: Take away their roles, Kick them, Ban them): What happens to someone who goes over a limit (default: take their roles)
+- `alerts` (optional, channel): Where to post alerts (default: the modlog channel)
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/antinuke disable`
+
+Turn anti-nuke off (owner only)
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/antinuke limit`
+
+Change how many of something is too many
+
+- `action` (required, text, one of: Deleting channels, Creating channels, Deleting roles, Creating roles, Banning members, Kicking members, Creating webhooks, Deleting emojis and stickers): What to limit
+- `count` (required, whole number): How many are allowed
+- `seconds` (optional, whole number): In how many seconds (default: 60)
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/antinuke punishment`
+
+Change what happens to someone who goes over a limit
+
+- `punishment` (required, text, one of: Take away their roles, Kick them, Ban them): The punishment
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/antinuke toggle`
+
+Turn an extra protection on or off
+
+- `protection` (required, text, one of: Kick bots added by people who aren't trusted, Undo staff permissions or staff roles handed out by people who aren't trusted, Punish anyone who prunes members, Punish anyone who changes the vanity link): Which one
+- `enabled` (required, true/false): On or off
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/antinuke trust`
+
+Let someone skip anti-nuke, like a co-owner or a bot you trust (owner only)
+
+- `user` (required, user): Who to trust
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/antinuke untrust`
+
+Stop trusting someone (owner only)
+
+- `user` (required, user): Who to stop trusting
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/antinuke settings`
+
+See how anti-nuke is set up
+
+<sub>Needs Administrator - Works in servers</sub>
+
+### /automod
+
+Manage this server's Discord AutoMod rules
+
+#### `/automod words`
+
+Set words, timeouts, and mod alerts for AutoMod
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/automod profile`
+
+Enable profile filtering using your AutoMod words
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/automod spam`
+
+Enable or disable Discord's spam filter
+
+- `enable` (required, text, one of: Yes, No): Whether the spam filter should be enabled
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/automod links`
+
+Block links or Discord invites with Discord's AutoMod
+
+- `block` (required, text, one of: Every link, Only Discord invites, Nothing (turn the filter off)): What to block
+- `allowed` (optional, text): Sites that are fine, like youtube.com, tenor.com, spotify.com
+- `timeout` (optional, whole number): Also time people out for this many minutes
+- `alert` (optional, true/false): Post an alert in the modlog channel (default: no)
+- `exempt_role` (optional, role): This role can post links
+- `exempt_channel` (optional, channel): Links are fine in this channel
+
+<sub>Needs Administrator - Works in servers</sub>
+
+### /rolecap
+
+Limit how many members can have a role
+
+#### `/rolecap set`
+
+Cap a role
+
+- `role` (required, role): The role
+- `max` (required, whole number): Most members that can have it
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/rolecap remove`
+
+Take the cap off a role
+
+- `role` (required, role): The role
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/rolecap list`
+
+See every capped role
+
+<sub>Needs Manage Roles - Works in servers</sub>
+
+### /roleguard
+
+Only let certain people give out a role
+
+#### `/roleguard add`
+
+Guard a role
+
+- `role` (required, role): The role to guard
+- `allow_role` (optional, role): Members with this role can still give it
+- `allow_user` (optional, user): This person can still give it
+- `guard_removal` (optional, true/false): Also stop others from taking it away (default: no)
+- `timeout` (optional, whole number): Time out whoever tries, for this many minutes (default: don't)
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/roleguard allow`
+
+Let another role or person give a guarded role
+
+- `role` (required, role): The guarded role
+- `allow_role` (optional, role): Members with this role can give it
+- `allow_user` (optional, user): This person can give it
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/roleguard disallow`
+
+Stop a role or person from giving a guarded role
+
+- `role` (required, role): The guarded role
+- `allow_role` (optional, role): The role to take off the list
+- `allow_user` (optional, user): The person to take off the list
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/roleguard remove`
+
+Stop guarding a role
+
+- `role` (required, role): The role
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/roleguard list`
+
+See every guarded role
+
+<sub>Needs Manage Server - Works in servers</sub>
 
 ## last.fm
 
@@ -1226,9 +1854,19 @@ Look up a TV show: plot, rating, cast and where to watch
 
 ## Social profiles
 
+Steam and Minecraft lookups work out of the box. Twitch needs `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, and Reddit needs `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET`, in the bot's `.env`.
+
 ### /social
 
-Look up profiles on GitHub, X, Instagram, Roblox, sandbox and more
+Look up profiles on GitHub, X, Instagram, Steam, Twitch, Reddit and more
+
+#### `/social embed`
+
+Show an X, Instagram, TikTok or sandbox post with its media
+
+- `link` (required, text): The post link
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
 
 #### `/social github profile`
 
@@ -1286,6 +1924,46 @@ A sandbox post
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
 
+#### `/social steam`
+
+A Steam profile
+
+- `user` (required, text): Steam custom URL name, SteamID64 or profile link
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/social minecraft`
+
+A Minecraft Java account, skin and NameMC profile
+
+- `user` (required, text): Minecraft username, UUID or NameMC link
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/social twitch`
+
+A Twitch channel and whether it's live
+
+- `user` (required, text): Twitch username or channel link
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/social reddit user`
+
+A Reddit user
+
+- `user` (required, text): Reddit username, like spez or u/spez
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/social reddit subreddit`
+
+A subreddit and what's hot in it
+
+- `subreddit` (required, text): Subreddit name or link, like r/discordapp
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
 ## Video downloads
 
 Off until someone with Manage Server runs `/setup downloads` or turns it on in the dashboard. Works for YouTube, TikTok, X and most other video sites, up to 4 minutes; videos too big for the server's upload limit are compressed.
@@ -1322,6 +2000,66 @@ Edit an image with one of many effects (powered by esmBot)
 - `font` (optional, text, one of: futura, impact, helvetica, arial, roboto, noto, times, comic sans ms, ubuntu): Font for text effects
 - `option` (optional, true/false): Extra switch some effects have (e.g. snow globe, caption on top)
 - `gif` (optional, true/false): Output a GIF
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+### /compress
+
+Make an image smaller
+
+#### `/compress`
+
+Make an image smaller
+
+- `file` (optional, file): The image to compress
+- `link` (optional, text): Or a link to an image
+- `quality` (optional, whole number): 1-100, lower is smaller (default: 70)
+- `format` (optional, text, one of: Automatic, JPEG, WebP, PNG, GIF): What to save it as (default: picks the smallest that fits)
+- `max_size` (optional, whole number): Shrink so the longest side is at most this many pixels
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+### /ocr
+
+Pull the text out of an image
+
+#### `/ocr`
+
+Pull the text out of an image
+
+- `file` (optional, file): The image to read
+- `link` (optional, text): Or a link to an image
+- `language` (optional, text, one of: English, Spanish, French, German, Portuguese, Italian, Dutch, Polish, Turkish, Russian, Ukrainian, Arabic, Hindi, Japanese, Korean, Chinese (Simplified), Chinese (Traditional)): The language of the text (default: English)
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### Read Text (message menu)
+
+Right-click a message > Apps > Read Text
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+## Transcribing
+
+Speech is turned into text on the bot's own server with Whisper, so nothing is sent anywhere. The first transcription after a restart downloads the model (about 80 MB) and takes a little longer. Files can be up to 10 minutes long.
+
+### /transcribe
+
+Write out what's said in a video, voice message or audio file
+
+#### `/transcribe`
+
+Write out what's said in a video, voice message or audio file
+
+- `file` (optional, file): The video or audio file
+- `link` (optional, text): Or a direct link to a video or audio file
+- `language` (optional, text, one of: English, Spanish, French, German, Portuguese, Italian, Dutch, Polish, Turkish, Russian, Ukrainian, Arabic, Hindi, Japanese, Korean, Chinese, Vietnamese, Indonesian, Swedish, Tagalog): The language they're speaking (default: English)
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### Transcribe (message menu)
+
+Right-click a message > Apps > Transcribe
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
 
@@ -1386,7 +2124,306 @@ Charge your juul back to full
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
 
+### /choose
+
+Can't decide? I'll pick one for you
+
+#### `/choose`
+
+Can't decide? I'll pick one for you
+
+- `option1` (required, text): The first choice
+- `option2` (required, text): The second choice
+- `option3` (optional, text): Another choice
+- `option4` (optional, text): Another choice
+- `option5` (optional, text): Another choice
+- `option6` (optional, text): Another choice
+- `option7` (optional, text): Another choice
+- `option8` (optional, text): Another choice
+- `option9` (optional, text): Another choice
+- `option10` (optional, text): Another choice
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+## Roleplay and family
+
+GIFs come from [nekos.best](https://nekos.best). Families are shared across every server, like on MarriageBot: you can have one partner, and each person has one parent (their partner counts as a parent too).
+
+### /roleplay
+
+Hug, kiss, pat and more, with anime GIFs
+
+#### `/roleplay hug`
+
+Hugs someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay kiss`
+
+Kisses someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay pat`
+
+Pats someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay cuddle`
+
+Cuddles someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay peck`
+
+Gives a little kiss to someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay blowkiss`
+
+Blows a kiss to someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay handhold`
+
+Holds hands with someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay highfive`
+
+High fives someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay handshake`
+
+Shakes hands with someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay carry`
+
+Carries someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay lappillow`
+
+lets someone rest on their lap
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay kabedon`
+
+pins someone against the wall
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay feed`
+
+Feeds someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay tickle`
+
+Tickles someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay poke`
+
+Pokes someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay wave`
+
+Waves at someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay stare`
+
+Stares at someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay bite`
+
+Bites someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay bonk`
+
+Bonks someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay slap`
+
+Slaps someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay punch`
+
+Punches someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay kick`
+
+Kicks someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay yeet`
+
+Yeets someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay shoot`
+
+Shoots someone
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/roleplay baka`
+
+calls someone a baka
+
+- `user` (required, user): Who
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+### /emote
+
+Show how you feel with an anime GIF
+
+#### `/emote`
+
+Show how you feel with an anime GIF
+
+- `feeling` (required, text, one of: blush (is blushing), cry (is crying), dance (is dancing), happy (is happy), laugh (is laughing), smile (smiles), smug (looks smug), pout (is pouting), angry (is angry), bored (is bored), sleep (is sleeping), yawn (yawns), think (is thinking), shrug (shrugs), facepalm (facepalms), wink (winks), nod (nods), nope (says nope), run (runs away), clap (claps), thumbsup (gives a thumbs up), salute (salutes), tableflip (flips a table), teehee (giggles), shocked (is shocked)): What you're doing
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+### /family
+
+Marry, adopt and build a family tree
+
+#### `/family marry`
+
+Ask someone to marry you
+
+- `user` (required, user): Who to propose to
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/family divorce`
+
+End your marriage
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/family adopt`
+
+Ask to adopt someone
+
+- `user` (required, user): Who to adopt
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/family disown`
+
+Remove one of your children
+
+- `user` (required, user): Which child
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/family runaway`
+
+Leave your parent
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/family view`
+
+See someone's partner, parents and children
+
+- `user` (optional, user): Whose family (default: yours)
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/family tree`
+
+See the whole family tree
+
+- `user` (optional, user): Whose tree (default: yours)
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
 ## Tools
+
+Right-click a user and pick **Apps** for their avatar, server avatar, banner, profile info, or what they're playing on last.fm.
 
 ### /time
 
@@ -1480,7 +2517,7 @@ Fetch the raw image file for a custom Discord emoji
 
 ### /user
 
-See someone's avatar and banner
+See someone's avatar, banner and profile info
 
 #### `/user avatar`
 
@@ -1495,6 +2532,14 @@ Show a user’s avatar
 Show a user’s banner
 
 - `user` (optional, user): User to show the banner for
+
+<sub>Works in servers and DMs with the bot</sub>
+
+#### `/user info`
+
+Account age, join date, roles and more about someone
+
+- `user` (optional, user): Who to look up (default: you)
 
 <sub>Works in servers and DMs with the bot</sub>
 
@@ -1514,9 +2559,72 @@ Show a user’s server-specific banner
 
 <sub>Works in servers</sub>
 
+#### Avatar (user menu)
+
+Right-click a user > Apps > Avatar
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### Server Avatar (user menu)
+
+Right-click a user > Apps > Server Avatar
+
+<sub>Works in servers</sub>
+
+#### Banner (user menu)
+
+Right-click a user > Apps > Banner
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### User Info (user menu)
+
+Right-click a user > Apps > User Info
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### Now Playing (user menu)
+
+Right-click a user > Apps > Now Playing
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+### /alias
+
+Your own shortcuts for prefix commands
+
+#### `/alias add`
+
+Make a shortcut, like "np" for "fm"
+
+- `name` (required, text): What you'll type after the prefix
+- `command` (required, text): The command it runs, with any arguments, like "ban spam"
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/alias remove`
+
+Delete a shortcut
+
+- `name` (required, text, suggests as you type): The shortcut to delete
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
+#### `/alias list`
+
+See your shortcuts
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
 ### /bot
 
-About zekbot420: info, latency, status and uptime
+About zekbot420: info, latency, status, uptime and donating
+
+#### `/bot donate`
+
+Support zekbot420 on Ko-fi
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
 
 #### `/bot info`
 
@@ -1574,6 +2682,15 @@ The default prefix is `,`; each server can change it with `/prefix set`.
 | `,am` / `,spotify` | Link the song you're playing on last.fm on Apple Music or Spotify. Also `,am @user` or `,am <last.fm name>`. |
 | `,shazam` | Find the song in an attached video or audio file, or in the message you reply to. |
 | `,movie <title>` / `,show <title>` | Look up a movie or TV show (also `,film`, `,tv` and `,series`). |
+| `,seen @user` | When someone last sent a message or was in voice here. |
+| `,oldest` / `,youngest` | The oldest and newest Discord accounts in the server. Add a number to show more. |
+| `,userinfo @user` | Account age, join date, roles and more (also `,ui` and `,whois`). |
+| `,choose a, b` | Pick one for you. Split choices with commas, `|` or "or". |
+| `,compress` / `,ocr` / `,transcribe` | Work on an attached file, the message you reply to, a link, or the last image or video in the channel. |
+| `,vcinfo` | Who owns your VoiceMaster VC and how it's set up. |
+| `,hug @user` | Every `/roleplay` action and `/emote` feeling works as a prefix command, like `,kiss`, `,pat` or `,cry`. Kicking is `,kickrp`. |
+| `,marry @user` | Also `,divorce`, `,adopt`, `,disown`, `,runaway`, `,partner` and `,tree`. |
+| `,alias add <name> <command>` | Your own shortcut, like `,alias add np fm`. Then `,np` runs `,fm`. |
 
 ## Renamed commands
 
@@ -1599,7 +2716,7 @@ These commands still work the same way under their new names.
 | `/react, /removereact, /removeallreacts` | `/react add, /react remove, /react clear` |
 | `/addemoji, /fetchemoji` | `/emoji add, /emoji fetch` |
 | `/avatar, /banner, /serveravatar, /serverbanner` | `/user avatar, /user banner, /user serveravatar, /user serverbanner` |
-| `/info, /ping, /status, /uptime` | `/bot info, /bot ping, /bot status, /bot uptime` |
+| `/donate, /info, /ping, /status, /uptime` | `/bot donate, /bot info, /bot ping, /bot status, /bot uptime` |
 | `/lvc, /sl, /rmvc, /kvc, /dvc, /vcban` | `/vc lock, /vc limit, /vc rename, /vc kick, /vc delete, /vc ban` |
 | `/convert time, /set timezone, /helptz` | `/time convert, /time timezone, /time zones` |
 | `/remindme, /settimer` | `/time remind, /time timer` |

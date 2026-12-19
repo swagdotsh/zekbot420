@@ -1,6 +1,7 @@
 const { MessageType, PermissionFlagsBits } = require('discord.js');
 const { createGuildStore } = require('./guildDataStore');
 const { getMessageConfig, buildMemberMessage } = require('./welcomeStore');
+const { removeRole: removeBoosterRole } = require('./boosterRoles');
 
 const BOOST_MESSAGE_TYPES = new Set([
     MessageType.GuildBoost,
@@ -116,6 +117,7 @@ async function handleRawMemberUpdate(client, data) {
 
     if (!since && wasBoosting !== false) {
         await revokePerks(guild, data.user.id);
+        await removeBoosterRole(guild, data.user.id).catch(() => {});
     }
 }
 

@@ -9,6 +9,7 @@ module.exports = defineGroup({
         { name: 'rename', module: require('../voicemaster/rmvc') },
         { name: 'kick', module: require('../voicemaster/kvc') },
         { name: 'delete', module: require('../voicemaster/dvc') },
+        { name: 'info', module: require('../voicemaster/vcinfo') },
         { name: 'ban', module: require('../moderation/vcban') },
     ],
 });

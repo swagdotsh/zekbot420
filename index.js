@@ -73,6 +73,15 @@ const {registerReactionRoleEvents} = require('./reactionRoles');
 const {registerColorRoleEvents} = require('./colorRoles');
 const {handleStreakMessage} = require('./streaks');
 const {showLoadingOnDefer} = require('./ui');
+const activity = require('./activityStats');
+const {handleAutoresponse} = require('./autoresponder');
+const {getAlias, expandAlias} = require('./aliases');
+const {handleAppealInteraction, forgetPending: forgetPendingAppeal} = require('./appeals');
+const {registerBadgeEvents, startBadgeLoop} = require('./badges');
+const {removeRole: removeBoosterRole, syncBoosterRoles} = require('./boosterRoles');
+const {handleAuditEntry: handleAntiNuke} = require('./antinuke');
+const {enforceCaps, enforceGuards} = require('./roleProtection');
+const {shutdownOcr} = require('./features/imageTools');
 
 process.on('unhandledRejection', (error) => {
     console.error('Unhandled promise rejection:', error);
@@ -86,6 +95,8 @@ const client = new Client({
         GatewayIntentBits.GuildMessageReactions,
         GatewayIntentBits.GuildVoiceStates,
         GatewayIntentBits.GuildMembers,
+        GatewayIntentBits.GuildModeration,
+        GatewayIntentBits.GuildPresences,
         GatewayIntentBits.AutoModerationExecution
     ],
     partials: [Partials.Message, Partials.Channel, Partials.Reaction],
@@ -324,6 +335,8 @@ client.once('clientReady', async () => {
     startBumpReminderLoop(client);
     startVcBanLoop();
     syncPerks(client).catch((error) => console.error('Failed to sync booster perks:', error));
+    syncBoosterRoles(client).catch((error) => console.error('Failed to sync booster roles:', error));
+    activity.startActivityTracking(client);
     require('./settings').setClient(client);
     if (process.env.DASHBOARD_PORT) dashboardServer = require('./dashboard/server').start(client);
 
@@ -349,6 +362,7 @@ client.once('clientReady', async () => {
     await startupStep('join handler', () => require('./events/onJoin')(client));
     await startupStep('giveaways', () => giveaways.execute(client));
     await startupStep('sticky roles', () => handleStickyRoles(client));
+    await startupStep('badges', () => startBadgeLoop(client));
 
     console.log([...client.commands.keys()]);
 });
@@ -360,6 +374,7 @@ client.on('interactionCreate', async (interaction) => {
         if (await handleMusicButton(interaction)) return;
         if (await handleTicketInteraction(interaction)) return;
         if (await handleConfessionInteraction(interaction)) return;
+        if (await handleAppealInteraction(interaction)) return;
 
         if (interaction.isAutocomplete()) {
             const cmd = client.slashCommands.get(interaction.commandName);
@@ -367,7 +382,7 @@ client.on('interactionCreate', async (interaction) => {
             return;
         }
 
-        if (!interaction.isChatInputCommand() && !interaction.isMessageContextMenuCommand()) return;
+        if (!interaction.isChatInputCommand() && !interaction.isContextMenuCommand()) return;
 
         const cmd = client.slashCommands.get(interaction.commandName);
         if (!cmd) return;
@@ -409,6 +424,8 @@ client.on('messageCreate', async (message) => {
     if (message.system && message.guild) handleBoostSystemMessage(message).catch(console.error);
 
     if (!message.author.bot && message.guild) {
+        activity.recordMessage(message);
+        handleAutoresponse(message).catch(console.error);
         await handleMessageXP(message).catch(console.error);
         await handleAfkMessage(message).catch(console.error);
         await handleTrapMessage(message).catch(console.error);
@@ -428,12 +445,23 @@ client.on('messageCreate', async (message) => {
 
     if (!message.content.startsWith(prefix)) return;
 
-    const args = message.content.slice(prefix.length).trim().split(/ +/);
-    const commandName = args.shift().toLowerCase();
+    let args = message.content.slice(prefix.length).trim().split(/ +/);
+    let commandName = args.shift().toLowerCase();
 
-    const command = client.commands.find(
-        cmd => cmd.name === commandName || (cmd.aliases && cmd.aliases.includes(commandName))
+    const findCommand = (name) => client.commands.find(
+        cmd => cmd.name === name || (cmd.aliases && cmd.aliases.includes(name))
     );
+
+    let command = findCommand(commandName);
+
+    if (!command && commandName) {
+        const alias = await getAlias(message.author.id, commandName).catch(() => null);
+        if (!alias) return;
+        ({commandName, args} = expandAlias(alias, args));
+        command = findCommand(commandName);
+        if (!command) return;
+        message.content = `${prefix}${[commandName, ...args].join(' ')}`;
+    }
 
     if (!command) return;
 
@@ -496,6 +524,7 @@ client.on('messageUpdate', async (oldMessage, newMessage) => {
 });
 
 client.on('guildMemberAdd', async member => {
+    activity.recordJoin(member);
     try {
         await logMemberJoin(client, member);
     } catch (error) {
@@ -505,6 +534,7 @@ client.on('guildMemberAdd', async member => {
 
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
     try {
+        await enforceCaps(oldMember, newMember).catch(console.error);
         await logTimeoutChange(client, oldMember, newMember);
         await logMemberRoleUpdate(client, oldMember, newMember);
         await logMemberProfileUpdate(client, oldMember, newMember);
@@ -546,6 +576,13 @@ client.on('userUpdate', async (oldUser, newUser) => {
     } catch (error) {
         console.error('Failed to log user profile update:', error);
     }
+});
+
+client.ws.on('GUILD_MEMBER_REMOVE', (data) => {
+    const guild = client.guilds.cache.get(data.guild_id);
+    if (!guild || !data.user) return;
+    activity.recordLeave(guild, data.user);
+    removeBoosterRole(guild, data.user.id, 'Left the server').catch(console.error);
 });
 
 client.on('guildMemberRemove', async member => {
@@ -603,6 +640,8 @@ client.on('messageReactionAdd', async (reaction, user) => {
         }
     }
 
+    activity.recordReaction(reaction, user);
+
     const channelId = reaction.message.channel.id;
     const snipe = {
         emoji: reaction.emoji.toString(),
@@ -617,6 +656,15 @@ client.on('messageReactionAdd', async (reaction, user) => {
     setTimeout(() => {
         if (client.reactionSnipes.get(channelId) === snipe) client.reactionSnipes.delete(channelId);
     }, 60000);
+});
+
+client.on('guildAuditLogEntryCreate', async (entry, guild) => {
+    await handleAntiNuke(entry, guild).catch((error) => console.error('Anti-nuke check failed:', error));
+    await enforceGuards(entry, guild).catch((error) => console.error('Role guard check failed:', error));
+});
+
+client.on('guildBanRemove', (ban) => {
+    forgetPendingAppeal(ban.guild, ban.user.id).catch(console.error);
 });
 
 client.on('error', (error) => {
@@ -636,6 +684,8 @@ async function shutdown(signal) {
     const forceExit = setTimeout(() => process.exit(1), 10 * 1000);
     try {
         await flushXp();
+        await activity.flushAll(client);
+        await shutdownOcr();
         require('./esmbotMedia').shutdownWorker();
         dashboardServer?.close();
     } catch (error) {
@@ -659,6 +709,7 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
 });
 
 client.on('voiceStateUpdate', async (oldState, newState) => {
+    activity.recordVoiceState(oldState, newState);
     await handleVcBanVoiceState(oldState, newState).catch(console.error);
     await handleVoiceXPStateUpdate(oldState, newState).catch(console.error);
 
@@ -680,6 +731,7 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
 registerBoostEvents(client);
 registerReactionRoleEvents(client);
 registerColorRoleEvents(client);
+registerBadgeEvents(client);
 
 require('./storesnipe')(client);
 require('./starboardHandler')(client);

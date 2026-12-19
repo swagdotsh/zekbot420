@@ -18,7 +18,7 @@ const SECTIONS = [
     {
         title: 'Booster perks',
         intro: 'Perk roles are given when someone boosts and taken back when the boost ends. Only roles the bot gave are taken back. Booster channels are hidden from everyone except Discord\'s Server Booster role.',
-        commands: ['boostperks'],
+        commands: ['boostperks', 'boosterrole'],
     },
     {
         title: 'Reaction roles and color roles',
@@ -28,11 +28,26 @@ const SECTIONS = [
     {
         title: 'Community',
         intro: 'Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member\'s `/time timezone` (UTC if they haven\'t set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`.',
-        commands: ['streak', 'confess', 'confession', 'bumpreminder', 'level', 'birthday', 'giveaway', 'starboard', 'stickyroles'],
+        commands: ['streak', 'confess', 'confession', 'bumpreminder', 'level', 'birthday', 'giveaway', 'starboard', 'stickyroles', 'autoresponder', 'badge'],
+    },
+    {
+        title: 'Server stats',
+        intro: 'Messages, voice time, reactions, joins and leaves are counted from the moment the bot is updated, so stats fill in over time. Days are in UTC, the last 120 days are kept, bots aren\'t counted, and AFK channel time doesn\'t count as voice time.',
+        commands: ['stats', 'seen', 'oldest', 'youngest'],
     },
     {
         title: 'Moderation',
-        commands: ['warn', 'timeout', 'jail', 'ban', 'reactionmute', 'snipe', 'react', 'vc'],
+        commands: ['warn', 'timeout', 'jail', 'ban', 'reactionmute', 'snipe', 'react', 'vc', 'punishmessage', 'appeals'],
+    },
+    {
+        title: 'Tickets',
+        intro: 'When a ticket closes, its transcript goes to the log channel as an HTML page, a `.txt` file, or both, and the person who opened it gets a copy unless that\'s turned off. Change both with `/ticket config`.',
+        commands: ['ticket'],
+    },
+    {
+        title: 'Server protection',
+        intro: 'Anti-nuke, role caps and role guards read the audit log, so the bot needs `View Audit Log`, and its role has to be above the roles and people it acts on. The server owner is never punished, and only the owner can choose who anti-nuke trusts. Link filtering uses Discord\'s own AutoMod, so it keeps working while the bot is offline.',
+        commands: ['antinuke', 'automod', 'rolecap', 'roleguard'],
     },
     {
         title: 'last.fm',
@@ -51,6 +66,7 @@ const SECTIONS = [
     },
     {
         title: 'Social profiles',
+        intro: 'Steam and Minecraft lookups work out of the box. Twitch needs `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, and Reddit needs `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET`, in the bot\'s `.env`.',
         commands: ['social'],
     },
     {
@@ -61,15 +77,26 @@ const SECTIONS = [
     {
         title: 'Images',
         intro: 'Image effects are powered by [esmBot](https://github.com/esmBot/esmBot) (MIT, see `esmBot/LICENSE`). With no image or link, the bot uses the latest image in the channel. Some effects use `text` (put a comma between top and bottom text), `amount`, `font` or `option`; the effect list shows which.',
-        commands: ['image'],
+        commands: ['image', 'compress', 'ocr', 'Read Text'],
+    },
+    {
+        title: 'Transcribing',
+        intro: 'Speech is turned into text on the bot\'s own server with Whisper, so nothing is sent anywhere. The first transcription after a restart downloads the model (about 80 MB) and takes a little longer. Files can be up to 10 minutes long.',
+        commands: ['transcribe', 'Transcribe'],
     },
     {
         title: 'Games',
-        commands: ['game', 'juul'],
+        commands: ['game', 'juul', 'choose'],
+    },
+    {
+        title: 'Roleplay and family',
+        intro: 'GIFs come from [nekos.best](https://nekos.best). Families are shared across every server, like on MarriageBot: you can have one partner, and each person has one parent (their partner counts as a parent too).',
+        commands: ['roleplay', 'emote', 'family'],
     },
     {
         title: 'Tools',
-        commands: ['time', 'translate', 'emoji', 'user', 'bot', 'fortnite'],
+        intro: 'Right-click a user and pick **Apps** for their avatar, server avatar, banner, profile info, or what they\'re playing on last.fm.',
+        commands: ['time', 'translate', 'emoji', 'user', 'Avatar', 'Server Avatar', 'Banner', 'User Info', 'Now Playing', 'alias', 'bot', 'fortnite'],
     },
 ];
 
@@ -78,6 +105,15 @@ const PREFIX = [
     ['`,am` / `,spotify`', 'Link the song you\'re playing on last.fm on Apple Music or Spotify. Also `,am @user` or `,am <last.fm name>`.'],
     ['`,shazam`', 'Find the song in an attached video or audio file, or in the message you reply to.'],
     ['`,movie <title>` / `,show <title>`', 'Look up a movie or TV show (also `,film`, `,tv` and `,series`).'],
+    ['`,seen @user`', 'When someone last sent a message or was in voice here.'],
+    ['`,oldest` / `,youngest`', 'The oldest and newest Discord accounts in the server. Add a number to show more.'],
+    ['`,userinfo @user`', 'Account age, join date, roles and more (also `,ui` and `,whois`).'],
+    ['`,choose a, b`', 'Pick one for you. Split choices with commas, `|` or "or".'],
+    ['`,compress` / `,ocr` / `,transcribe`', 'Work on an attached file, the message you reply to, a link, or the last image or video in the channel.'],
+    ['`,vcinfo`', 'Who owns your VoiceMaster VC and how it\'s set up.'],
+    ['`,hug @user`', 'Every `/roleplay` action and `/emote` feeling works as a prefix command, like `,kiss`, `,pat` or `,cry`. Kicking is `,kickrp`.'],
+    ['`,marry @user`', 'Also `,divorce`, `,adopt`, `,disown`, `,runaway`, `,partner` and `,tree`.'],
+    ['`,alias add <name> <command>`', 'Your own shortcut, like `,alias add np fm`. Then `,np` runs `,fm`.'],
 ];
 
 const RENAMED = [
@@ -89,7 +125,7 @@ const RENAMED = [
     ['/reactionmute, /unreactionmute', '/reactionmute add, /reactionmute remove'], ['/snipe, /rs, /clearsnipe', '/snipe message, /snipe reaction, /snipe clear'],
     ['/react, /removereact, /removeallreacts', '/react add, /react remove, /react clear'], ['/addemoji, /fetchemoji', '/emoji add, /emoji fetch'],
     ['/avatar, /banner, /serveravatar, /serverbanner', '/user avatar, /user banner, /user serveravatar, /user serverbanner'],
-    ['/info, /ping, /status, /uptime', '/bot info, /bot ping, /bot status, /bot uptime'],
+    ['/donate, /info, /ping, /status, /uptime', '/bot donate, /bot info, /bot ping, /bot status, /bot uptime'],
     ['/lvc, /sl, /rmvc, /kvc, /dvc, /vcban', '/vc lock, /vc limit, /vc rename, /vc kick, /vc delete, /vc ban'],
     ['/convert time, /set timezone, /helptz', '/time convert, /time timezone, /time zones'], ['/remindme, /settimer', '/time remind, /time timer'],
     ['/translate, /badtranslate', '/translate text, /translate bad'], ['/fnstats, /itemshop', '/fortnite stats, /fortnite shop'],

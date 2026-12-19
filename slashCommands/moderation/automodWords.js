@@ -13,6 +13,7 @@ const {
 } = require('discord.js');
 const automodProfile = require('./_automodProfile');
 const automodSpam = require('./_automodSpam');
+const automodLinks = require('./_automodLinks');
 const { parseKeywords, getKeywordValidationError } = require('./_automodUtils');
 const { readModlogConfig } = require('../../features/modlogConfig');
 
@@ -37,7 +38,8 @@ module.exports = {
                 .setDescription('Set words, timeouts, and mod alerts for AutoMod')
         )
         .addSubcommand(automodProfile.addSubcommand)
-        .addSubcommand(automodSpam.addSubcommand),
+        .addSubcommand(automodSpam.addSubcommand)
+        .addSubcommand(automodLinks.addSubcommand),
 
     async execute(interaction) {
         if (!interaction.guild) return;
@@ -60,6 +62,7 @@ module.exports = {
         const subcommand = interaction.options.getSubcommand();
         if (subcommand === 'profile') return automodProfile.execute(interaction);
         if (subcommand === 'spam') return automodSpam.execute(interaction);
+        if (subcommand === 'links') return automodLinks.execute(interaction);
 
         if (!botMember.permissions.has(PermissionFlagsBits.ModerateMembers)) {
             return interaction.reply({
