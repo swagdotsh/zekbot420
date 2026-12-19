@@ -1,6 +1,8 @@
 const { EmbedBuilder } = require('discord.js');
 const { logBan, logKick } = require('../log');
 const { canModerate } = require('../hierarchy');
+const { sendPunishmentDm } = require('../punishmentMessages');
+const { appealComponents } = require('../appeals');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 
@@ -29,19 +31,19 @@ async function removeMember(kind, { guild, member, moderator, target, reason }) 
     if (!canModerate(member, target)) return { error: `You can't ${kind} someone with the same or higher role than you. ${SMIRK}` };
 
     const [byLabel, atLabel] = action.fields;
-    await target.send({
-        embeds: [new EmbedBuilder()
-            .setColor('#ff0000')
-            .setTitle(action.title)
-            .setDescription(`You’ve been ${action.past} from **${guild.name}**.`)
-            .addFields(
-                { name: byLabel, value: moderator.tag, inline: true },
-                { name: atLabel, value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true },
-                { name: 'Reason', value: reason, inline: false }
-            )
-            .setFooter({ text: `Server ID: ${guild.id}` })
-            .setTimestamp()],
-    }).catch((err) => console.error('Error sending DM to user:', err));
+    const fallback = new EmbedBuilder()
+        .setColor('#ff0000')
+        .setTitle(action.title)
+        .setDescription(`You’ve been ${action.past} from **${guild.name}**.`)
+        .addFields(
+            { name: byLabel, value: moderator.tag, inline: true },
+            { name: atLabel, value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true },
+            { name: 'Reason', value: reason, inline: false }
+        )
+        .setFooter({ text: `Server ID: ${guild.id}` })
+        .setTimestamp();
+    const components = kind === 'ban' ? await appealComponents(guild) : [];
+    await sendPunishmentDm(target, kind, { guild, user: target.user, moderator, reason }, fallback, { components });
 
     try {
         await action.apply(target, reason);

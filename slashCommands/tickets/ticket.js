@@ -15,10 +15,68 @@ const {
     claimTicket,
     closeTicket,
     setTicketAccess,
+    updateTicketSettings,
 } = require('../../ticketHandler');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 const ephemeral = MessageFlags.Ephemeral;
+
+const FORMAT_NAMES = { html: 'HTML page', txt: 'Text file (.txt)', both: 'HTML page and text file', none: 'Off' };
+
+async function configure(interaction) {
+    const config = await getTicketConfig(interaction.guildId);
+    if (!config) return interaction.reply({ content: `Tickets aren't set up yet. Run \`/ticket setup\` first. ${SMIRK}`, flags: ephemeral });
+
+    const options = interaction.options;
+    const transcriptFormat = options.getString('transcript');
+    const dmTranscript = options.getBoolean('dm-transcript');
+    const maxOpenPerUser = options.getInteger('max-open');
+    const logChannel = options.getChannel('log-channel');
+    const addRole = options.getRole('add-support-role');
+    const removeRole = options.getRole('remove-support-role');
+    const changed = [transcriptFormat, dmTranscript, maxOpenPerUser, logChannel, addRole, removeRole].some((v) => v !== null);
+
+    let roles = config.supportRoleIds;
+    if (addRole) {
+        if (addRole.id === interaction.guild.roles.everyone.id || addRole.managed) {
+            return interaction.reply({ content: `${addRole} can't be a support role. ${SMIRK}`, flags: ephemeral, allowedMentions: { parse: [] } });
+        }
+        if (!roles.includes(addRole.id)) roles = [...roles, addRole.id];
+    }
+    if (removeRole) roles = roles.filter((id) => id !== removeRole.id);
+    if (!roles.length) return interaction.reply({ content: `Tickets need at least one support role. ${SMIRK}`, flags: ephemeral });
+    if (roles.length > 10) return interaction.reply({ content: `You can have up to 10 support roles. ${SMIRK}`, flags: ephemeral });
+
+    if (logChannel) {
+        const perms = logChannel.permissionsFor(interaction.guild.members.me);
+        if (!perms?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles])) {
+            return interaction.reply({ content: `I need **Send Messages** and **Attach Files** in ${logChannel}. ${SMIRK}`, flags: ephemeral });
+        }
+    }
+
+    const next = changed
+        ? await updateTicketSettings(interaction.guild, {
+            supportRoleIds: addRole || removeRole ? roles : undefined,
+            logChannelId: logChannel?.id,
+            maxOpenPerUser: maxOpenPerUser ?? undefined,
+            transcriptFormat: transcriptFormat ?? undefined,
+            dmTranscript: dmTranscript ?? undefined,
+        })
+        : config;
+
+    const lines = [
+        `**Transcripts:** ${FORMAT_NAMES[next.transcript_format ?? 'html']}`,
+        `**Copy to the opener:** ${next.dm_transcript === false ? 'No' : 'Yes'}`,
+        `**Open tickets per member:** ${next.max_open_per_user}`,
+        `**Log channel:** ${next.log_channel_id ? `<#${next.log_channel_id}>` : 'None'}`,
+        `**Support roles:** ${next.supportRoleIds.map((id) => `<@&${id}>`).join(', ') || 'None'}`,
+    ];
+    return interaction.reply({
+        content: `${changed ? '✅ Ticket settings saved.' : '🎫 Ticket settings'}\n${lines.join('\n')}`,
+        flags: ephemeral,
+        allowedMentions: { parse: [] },
+    });
+}
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -47,6 +105,22 @@ module.exports = {
                     opt.setName('channel').setDescription('Channel to post in (defaults to this one)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
                 )
         )
+        .addSubcommand((sub) =>
+            sub
+                .setName('config')
+                .setDescription('Change ticket settings, or see them with no options (Manage Server)')
+                .addStringOption((opt) => opt.setName('transcript').setDescription('How closed tickets are saved to the log channel').addChoices(
+                    { name: 'HTML page (looks like Discord)', value: 'html' },
+                    { name: 'Text file (.txt)', value: 'txt' },
+                    { name: 'Both', value: 'both' },
+                    { name: 'Don\'t save transcripts', value: 'none' },
+                ))
+                .addBooleanOption((opt) => opt.setName('dm-transcript').setDescription('Send the person who opened the ticket a copy when it closes'))
+                .addIntegerOption((opt) => opt.setName('max-open').setDescription('How many open tickets each member can have').setMinValue(1).setMaxValue(10))
+                .addChannelOption((opt) => opt.setName('log-channel').setDescription('Where transcripts and ticket logs go').addChannelTypes(ChannelType.GuildText))
+                .addRoleOption((opt) => opt.setName('add-support-role').setDescription('Let another role see and handle tickets'))
+                .addRoleOption((opt) => opt.setName('remove-support-role').setDescription('Stop a role from handling tickets'))
+        )
         .addSubcommand((sub) => sub.setName('disable').setDescription('Turn tickets off (Manage Server)'))
         .addSubcommand((sub) =>
             sub.setName('add').setDescription('Add someone to this ticket').addUserOption((opt) => opt.setName('user').setDescription('Who to add').setRequired(true))
@@ -66,10 +140,12 @@ module.exports = {
         const sub = interaction.options.getSubcommand();
 
         try {
-            if (['setup', 'panel', 'disable'].includes(sub)) {
+            if (['setup', 'panel', 'disable', 'config'].includes(sub)) {
                 if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
                     return interaction.reply({ content: `You need the **Manage Server** permission for that. ${SMIRK}`, flags: ephemeral });
                 }
+
+                if (sub === 'config') return configure(interaction);
 
                 if (sub === 'disable') {
                     const removed = await deleteTicketConfig(interaction.guildId);

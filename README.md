@@ -26,7 +26,11 @@ Every command, with its options and permissions, is in [COMMANDS.md](COMMANDS.md
 ### Moderation & management
 - Ban / unban
 - Kick
-- Auto-Mod
+- Auto-Mod, including link and invite filtering
+- Anti-nuke (limits on deleting channels and roles, mass bans and kicks, webhooks, bot adds and more)
+- Role caps and role guards
+- Ban appeals
+- Custom punishment messages
 - Timeout / un-timeout
 - Clear messages
 - Warn system (warn, unwarn, list warnings)
@@ -36,6 +40,7 @@ Every command, with its options and permissions, is in [COMMANDS.md](COMMANDS.md
 - Starboard system
 - Reaction roles
 - Color roles
+- Badge roles for members wearing the server tag or repping the server in their status
 - VC bans
 
 ### Leveling
@@ -50,7 +55,11 @@ Every command, with its options and permissions, is in [COMMANDS.md](COMMANDS.md
 - Polls
 - Video downloads from YouTube, TikTok, X and more (opt-in per server with `/setup downloads` or the dashboard)
 - Help command
-- Basic server/user info
+- Basic server/user info, plus right-click menus for avatars, banners, user info and last.fm
+- Server stats with charts (messages, voice, reactions, growth, roles and channels)
+- `seen`, oldest and newest accounts
+- Image compression, OCR and transcription of videos and voice messages
+- Per-user command aliases
 - Translation (translate messages and text to almost any language)
 - Emoji fetcher
 - AFK System
@@ -64,7 +73,10 @@ Every command, with its options and permissions, is in [COMMANDS.md](COMMANDS.md
 
 ### Community
 - Boost messages
-- Booster perks
+- Booster perks and custom booster roles
+- Auto responses
+- Marriages, adoptions and family trees
+- Roleplay commands with anime GIFs
 - Message streaks
 - Anonymous confessions
 - Bump reminders
@@ -74,10 +86,11 @@ Every command, with its options and permissions, is in [COMMANDS.md](COMMANDS.md
 - Tic-tac-toe
 - Rock paper scissors
 - Akinator
+- Choose for me
 
 ### Lookups
 - Movies and TV shows
-- Social profiles (GitHub, X, Instagram, Roblox, sandbox)
+- Social profiles (GitHub, X, Instagram, Roblox, sandbox, Steam, Minecraft, Twitch, Reddit)
 - Shazam song recognition
 
 ### Images

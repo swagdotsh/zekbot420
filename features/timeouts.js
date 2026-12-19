@@ -2,6 +2,7 @@ const { EmbedBuilder } = require('discord.js');
 const { logTimeout, logUntimeout } = require('../log');
 const { canModerate } = require('../hierarchy');
 const { UNIT_MS, parseSimpleDuration } = require('../duration');
+const { sendPunishmentDm } = require('../punishmentMessages');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 const MAX_TIMEOUT_MS = 28 * UNIT_MS.d;
@@ -29,18 +30,16 @@ async function timeoutMember({ guild, member, moderator, target, durationText, r
 
     try {
         await target.timeout(ms, reason);
-        await target.send({
-            embeds: [noticeEmbed(guild, {
-                title: 'Timeout',
-                description: `You have been timed out in **${guild.name}**.`,
-                fields: [
-                    { name: 'Muted By', value: moderator.tag, inline: true },
-                    { name: 'Muted At', value: now(), inline: true },
-                    { name: 'Reason', value: reason, inline: false },
-                    { name: 'Duration', value: durationText, inline: true },
-                ],
-            })],
-        }).catch((err) => console.error('Error sending timeout DM:', err));
+        await sendPunishmentDm(target, 'timeout', { guild, user: target.user, moderator, reason, duration: durationText }, noticeEmbed(guild, {
+            title: 'Timeout',
+            description: `You have been timed out in **${guild.name}**.`,
+            fields: [
+                { name: 'Muted By', value: moderator.tag, inline: true },
+                { name: 'Muted At', value: now(), inline: true },
+                { name: 'Reason', value: reason, inline: false },
+                { name: 'Duration', value: durationText, inline: true },
+            ],
+        }));
         await logTimeout(null, guild, target, moderator, reason, durationText);
         return { content: '<:timeout:1370370278873497710>' };
     } catch (err) {

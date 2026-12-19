@@ -355,6 +355,16 @@ defineSection({
         },
         { key: 'maxOpenPerUser', type: 'number', label: 'Open tickets each member can have', default: 1, min: 1, max: 10, integer: true },
         {
+            key: 'transcriptFormat', type: 'enum', label: 'Transcripts in the log channel', default: 'html',
+            options: [
+                { value: 'html', label: 'HTML page (looks like Discord)' },
+                { value: 'txt', label: 'Text file (.txt)' },
+                { value: 'both', label: 'Both' },
+                { value: 'none', label: 'Don\'t save transcripts' },
+            ],
+        },
+        { key: 'dmTranscript', type: 'boolean', label: 'Send the opener a copy when their ticket closes', default: true },
+        {
             key: 'panelChannelId', type: 'channel', label: '"Open a ticket" panel channel (changing it posts a new panel, empty = remove it)', default: null,
             botNeeds: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks],
         },
@@ -381,6 +391,8 @@ defineSection({
             logChannelId: config.log_channel_id,
             maxOpenPerUser: config.max_open_per_user,
             panelChannelId: config.panel_channel_id,
+            transcriptFormat: config.transcript_format ?? 'html',
+            dmTranscript: config.dm_transcript !== false,
         };
     },
     save: async (guildId, values, context) => {
@@ -399,12 +411,18 @@ defineSection({
                 setupBy: (await actorUser(context)).tag,
             });
             if (result.error) throw new registry.SettingsError(plain(result.error));
-            if ('maxOpenPerUser' in values) await tickets.updateTicketSettings(guild, { maxOpenPerUser: values.maxOpenPerUser });
+            await tickets.updateTicketSettings(guild, {
+                maxOpenPerUser: values.maxOpenPerUser,
+                transcriptFormat: values.transcriptFormat,
+                dmTranscript: values.dmTranscript,
+            });
         } else {
             await tickets.updateTicketSettings(guild, {
                 supportRoleIds: values.supportRoles,
                 logChannelId: values.logChannelId,
                 maxOpenPerUser: values.maxOpenPerUser,
+                transcriptFormat: values.transcriptFormat,
+                dmTranscript: values.dmTranscript,
             });
         }
 
@@ -552,6 +570,196 @@ defineSection({
         else if ('categoryId' in values && values.categoryId !== before.categoryId) result = await vm.moveVoiceMaster(client, guild, category, tag);
         if (result?.error) throw new registry.SettingsError(plain(result.error), 'categoryId');
     },
+});
+
+const appeals = require('../appeals');
+defineSection({
+    id: 'appeals',
+    label: 'Ban appeals',
+    description: 'People banned with /ban get an "Appeal this ban" button in their DM. Appeals are posted in the channel for anyone with Ban Members to accept or deny.',
+    permission: 'BanMembers',
+    fields: [
+        { key: 'channelId', type: 'channel', label: 'Appeal channel (empty = off)', default: null, botNeeds: LOG_CHANNEL_NEEDS },
+        { key: 'pingRoleId', type: 'role', label: 'Role to ping for new appeals', default: null },
+        { key: 'cooldownDays', type: 'number', label: 'Days to wait after a denied appeal', default: 7, min: 0, max: 365, integer: true },
+        {
+            key: 'questions', type: 'list', label: 'Questions', default: [], maxItems: appeals.MAX_QUESTIONS,
+            fields: [{ key: 'question', type: 'string', label: 'Question', required: true, maxLength: 100 }],
+        },
+    ],
+    load: async (guildId) => {
+        const config = await appeals.store.get(guildId);
+        return { ...config, questions: config.questions.map((question) => ({ question })) };
+    },
+    save: (guildId, values) => appeals.store.update(guildId, (data) => {
+        for (const key of ['channelId', 'pingRoleId', 'cooldownDays']) if (key in values) data[key] = values[key];
+        if ('questions' in values) data.questions = values.questions.length ? values.questions.map((q) => q.question) : appeals.DEFAULT_QUESTIONS;
+    }),
+});
+
+const badges = require('../badges');
+defineSection({
+    id: 'badges',
+    label: 'Badges',
+    description: 'Give a role to members wearing this server\'s tag or with certain text in their custom status, and take it back when they stop. Status text needs the Presence Intent.',
+    permission: 'ManageRoles',
+    fields: [
+        { key: 'roleId', type: 'role', label: 'Badge role (empty = off)', default: null, assignable: true },
+        { key: 'serverTag', type: 'boolean', label: 'Count people wearing the server tag', default: true },
+        {
+            key: 'texts', type: 'list', label: 'Status text to look for', default: [], maxItems: badges.MAX_TEXTS,
+            fields: [{ key: 'text', type: 'string', label: 'Text', required: true, minLength: 2, maxLength: 100 }],
+        },
+        { key: 'logChannelId', type: 'channel', label: 'Log channel', default: null },
+    ],
+    load: async (guildId) => {
+        const config = await badges.store.get(guildId);
+        return { ...config, texts: config.texts.map((text) => ({ text })) };
+    },
+    save: async (guildId, values, { guild }) => {
+        await badges.store.update(guildId, (data) => {
+            if ('roleId' in values && values.roleId !== data.roleId) data.granted = [];
+            for (const key of ['roleId', 'serverTag', 'logChannelId']) if (key in values) data[key] = values[key];
+            if ('texts' in values) data.texts = values.texts.map((t) => t.text);
+        });
+        if (guild) await badges.sweep(guild).catch(() => {});
+    },
+});
+
+const boosterRoles = require('../boosterRoles');
+defineSection({
+    id: 'boosterRoles',
+    label: 'Booster roles',
+    description: 'Boosters make their own role with /boosterrole create, and it\'s deleted when they stop boosting.',
+    permission: 'ManageRoles',
+    fields: [
+        { key: 'enabled', type: 'boolean', label: 'Enabled', default: false },
+        { key: 'anchorRoleId', type: 'role', label: 'Put new booster roles above this role (empty = right below the bot)', default: null, assignable: true },
+    ],
+    load: (guildId) => boosterRoles.store.get(guildId),
+    save: (guildId, values) => boosterRoles.store.update(guildId, (data) => {
+        for (const key of ['enabled', 'anchorRoleId']) if (key in values) data[key] = values[key];
+    }),
+});
+
+const antinuke = require('../antinuke');
+defineSection({
+    id: 'antinuke',
+    label: 'Anti-nuke',
+    description: 'Punishes anyone who deletes channels or roles, bans, kicks or makes webhooks too fast, and undoes risky changes. Only the server owner and people they trust with /antinuke trust can change this.',
+    permission: 'Administrator',
+    fields: [
+        { key: 'enabled', type: 'boolean', label: 'Enabled', default: false },
+        {
+            key: 'punishment', type: 'enum', label: 'Punishment', default: 'strip',
+            options: Object.entries(antinuke.PUNISHMENTS).map(([value, label]) => ({ value, label })),
+        },
+        { key: 'logChannelId', type: 'channel', label: 'Alert channel (empty = the modlog channel)', default: null, botNeeds: LOG_CHANNEL_NEEDS },
+        { key: 'botAdd', type: 'boolean', label: 'Kick bots added by people who aren\'t trusted', default: true },
+        { key: 'dangerousPerms', type: 'boolean', label: 'Undo staff permissions or roles handed out by people who aren\'t trusted', default: true },
+        { key: 'prune', type: 'boolean', label: 'Punish anyone who prunes members', default: true },
+        { key: 'vanity', type: 'boolean', label: 'Punish anyone who changes the vanity link', default: true },
+    ],
+    validate: async (_values, { guild, actor }) => {
+        if (!guild || !actor?.id) return null;
+        const config = await antinuke.store.get(guild.id);
+        if (actor.id === guild.ownerId || config.whitelist.includes(actor.id)) return null;
+        return 'Only the server owner and people they trust can change anti-nuke.';
+    },
+    load: (guildId) => antinuke.store.get(guildId),
+    save: (guildId, values) => antinuke.store.update(guildId, (data) => { Object.assign(data, values); }),
+});
+
+const roleProtection = require('../roleProtection');
+defineSection({
+    id: 'roleCaps',
+    label: 'Role caps',
+    description: 'Limit how many members can have a role. Anyone who gets it past the limit has it taken back.',
+    permission: 'ManageRoles',
+    fields: [
+        {
+            key: 'caps', type: 'list', label: 'Capped roles', default: [], maxItems: roleProtection.MAX_CAPS, uniqueBy: 'roleId',
+            fields: [
+                { key: 'roleId', type: 'role', label: 'Role', required: true },
+                { key: 'max', type: 'number', label: 'Most members', required: true, min: 0, max: 100000, integer: true },
+            ],
+        },
+    ],
+    load: async (guildId) => {
+        const config = await roleProtection.capStore.get(guildId);
+        return { caps: Object.entries(config.caps).map(([roleId, max]) => ({ roleId, max })) };
+    },
+    save: (guildId, values) => roleProtection.capStore.update(guildId, (data) => {
+        if ('caps' in values) data.caps = Object.fromEntries(values.caps.map((c) => [c.roleId, c.max]));
+    }),
+});
+
+const punishmentMessages = require('../punishmentMessages');
+defineSection({
+    id: 'punishmentMessages',
+    label: 'Punishment messages',
+    description: `What members are told when they're punished. Empty uses the default message. Jail messages go in the jail channel; the rest are DMed. Placeholders: ${Object.keys(punishmentMessages.PLACEHOLDERS).join(' ')}.`,
+    permission: 'ManageGuild',
+    fields: Object.entries(punishmentMessages.KINDS).flatMap(([kind, { label }]) => [
+        { key: kind, type: 'text', label: `${label} message`, default: null, maxLength: 2000 },
+        { key: `${kind}Enabled`, type: 'boolean', label: `Send ${label.toLowerCase()} messages`, default: true },
+    ]),
+    load: async (guildId) => {
+        const config = await punishmentMessages.store.get(guildId);
+        return Object.fromEntries(Object.keys(punishmentMessages.KINDS).flatMap((kind) => [
+            [kind, config.messages[kind] ?? null],
+            [`${kind}Enabled`, !config.disabled.includes(kind)],
+        ]));
+    },
+    save: (guildId, values) => punishmentMessages.store.update(guildId, (data) => {
+        for (const kind of Object.keys(punishmentMessages.KINDS)) {
+            if (kind in values) {
+                if (values[kind] && values[kind].trim()) data.messages[kind] = values[kind];
+                else delete data.messages[kind];
+            }
+            if (`${kind}Enabled` in values) {
+                data.disabled = data.disabled.filter((k) => k !== kind);
+                if (!values[`${kind}Enabled`]) data.disabled.push(kind);
+            }
+        }
+    }),
+});
+
+const autoresponder = require('../autoresponder');
+defineSection({
+    id: 'autoresponder',
+    label: 'Auto responses',
+    description: 'Reply automatically when someone says something. Placeholders: {user} {username} {displayname} {server} {channel} {membercount}. Reactions, channel limits and deleting the trigger are set with /autoresponder add.',
+    fields: [
+        {
+            key: 'responses', type: 'list', label: 'Responses', default: [], maxItems: autoresponder.MAX_RESPONSES,
+            fields: [
+                { key: 'trigger', type: 'string', label: 'Trigger', required: true, maxLength: 200 },
+                { key: 'response', type: 'text', label: 'Response', required: true, maxLength: 2000 },
+                {
+                    key: 'match', type: 'enum', label: 'Match', default: 'contains',
+                    options: Object.entries(autoresponder.MATCH_TYPES).map(([value, label]) => ({ value, label: `Message ${label} the trigger` })),
+                },
+                { key: 'reply', type: 'boolean', label: 'Reply to the message', default: true },
+            ],
+        },
+    ],
+    load: async (guildId) => {
+        const config = await autoresponder.store.get(guildId);
+        return { responses: config.responses.map(({ trigger, response, match, reply }) => ({ trigger, response: response ?? '', match, reply })) };
+    },
+    save: (guildId, values, { actor }) => autoresponder.store.update(guildId, (data) => {
+        if (!('responses' in values)) return;
+        const previous = new Map(data.responses.map((r) => [r.trigger.toLowerCase(), r]));
+        data.responses = values.responses.map((r) => ({
+            react: null, channels: [], deleteTrigger: false, createdBy: actor?.id ?? null,
+            ...(previous.get(r.trigger.toLowerCase()) ?? {}),
+            trigger: r.trigger,
+            response: r.response,
+            match: r.match ?? 'contains',
+            reply: r.reply,
+        }));
+    }),
 });
 
 module.exports = registry;

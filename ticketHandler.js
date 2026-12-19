@@ -66,7 +66,11 @@ async function initTicketDB() {
             close_reason TEXT
         )
     `;
+    await sql`ALTER TABLE ticket_config ADD COLUMN IF NOT EXISTS transcript_format TEXT DEFAULT 'html'`;
+    await sql`ALTER TABLE ticket_config ADD COLUMN IF NOT EXISTS dm_transcript BOOLEAN DEFAULT TRUE`;
 }
+
+const TRANSCRIPT_FORMATS = ['html', 'txt', 'both', 'none'];
 
 function parseConfig(row) {
     if (!row) return null;
@@ -196,7 +200,7 @@ async function setupTickets(guild, { categoryId = null, logChannelId = null, sup
     return { category, logChannel, roles, createdCategory, createdLog };
 }
 
-async function updateTicketSettings(guild, { supportRoleIds, logChannelId, maxOpenPerUser }) {
+async function updateTicketSettings(guild, { supportRoleIds, logChannelId, maxOpenPerUser, transcriptFormat, dmTranscript }) {
     const config = await getTicketConfig(guild.id);
     if (!config) return null;
 
@@ -218,7 +222,9 @@ async function updateTicketSettings(guild, { supportRoleIds, logChannelId, maxOp
         UPDATE ticket_config SET
             support_role_ids = ${supportRoleIds ? supportRoleIds.join(',') : config.support_role_ids},
             log_channel_id = ${logChannelId ?? config.log_channel_id},
-            max_open_per_user = ${maxOpenPerUser ?? config.max_open_per_user}
+            max_open_per_user = ${maxOpenPerUser ?? config.max_open_per_user},
+            transcript_format = ${TRANSCRIPT_FORMATS.includes(transcriptFormat) ? transcriptFormat : config.transcript_format ?? 'html'},
+            dm_transcript = ${typeof dmTranscript === 'boolean' ? dmTranscript : config.dm_transcript ?? true}
         WHERE guild_id = ${guild.id}
     `;
     return getTicketConfig(guild.id);
@@ -338,7 +344,7 @@ async function claimTicket(guild, ticket, member) {
     return { channel };
 }
 
-async function buildTranscript(channel, number) {
+async function buildHtmlTranscript(channel, number) {
     const filename = `ticket-${String(number).padStart(4, '0')}.html`;
     const options = {
         limit: -1,
@@ -363,6 +369,71 @@ async function buildTranscript(channel, number) {
     return plain.length <= MAX_TRANSCRIPT_BYTES ? { buffer: plain, filename, imagesSaved: false } : null;
 }
 
+async function fetchAllMessages(channel) {
+    const all = [];
+    let before;
+    for (;;) {
+        const batch = await channel.messages.fetch({ limit: 100, before });
+        if (!batch.size) break;
+        all.push(...batch.values());
+        before = batch.last().id;
+        if (batch.size < 100) break;
+    }
+    return all.reverse();
+}
+
+function textLine(message) {
+    const time = new Date(message.createdTimestamp).toISOString().replace('T', ' ').slice(0, 19);
+    const author = `${message.author?.tag ?? 'Unknown'}${message.author?.bot ? ' [BOT]' : ''}`;
+    const parts = [];
+    if (message.content) parts.push(message.content);
+    for (const embed of message.embeds) {
+        const bits = [embed.title, embed.description, ...embed.fields.map((f) => `${f.name}: ${f.value}`)].filter(Boolean);
+        if (bits.length) parts.push(`[embed] ${bits.join(' | ')}`);
+    }
+    for (const attachment of message.attachments.values()) parts.push(`[file] ${attachment.name} ${attachment.url}`);
+    for (const sticker of message.stickers.values()) parts.push(`[sticker] ${sticker.name}`);
+    const body = parts.join('\n').split('\n').map((line, i) => (i ? `    ${line}` : line)).join('\n');
+    return `[${time} UTC] ${author}: ${body || '(no text)'}${message.editedTimestamp ? ' (edited)' : ''}`;
+}
+
+async function buildTextTranscript(channel, number) {
+    const filename = `ticket-${String(number).padStart(4, '0')}.txt`;
+    const messages = await fetchAllMessages(channel);
+    const header = [
+        `Ticket ${ticketName(number)} - #${channel.name}`,
+        `Server: ${channel.guild.name} (${channel.guild.id})`,
+        `Saved: ${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC`,
+        `Messages: ${messages.length}`,
+        '',
+    ];
+    const text = [...header, ...messages.map(textLine)].join('\n');
+    const buffer = Buffer.from(text, 'utf8');
+    return buffer.length <= MAX_TRANSCRIPT_BYTES ? { buffer, filename, imagesSaved: false, text: true } : null;
+}
+
+async function buildTranscripts(channel, number, format = 'html') {
+    if (format === 'none') return [];
+    const wanted = format === 'both' ? ['html', 'txt'] : [format === 'txt' ? 'txt' : 'html'];
+    const out = [];
+    for (const kind of wanted) {
+        const built = await (kind === 'txt' ? buildTextTranscript(channel, number) : buildHtmlTranscript(channel, number)).catch((err) => {
+            console.error(`${kind} transcript failed for ticket ${number}:`, err);
+            return null;
+        });
+        if (built) out.push(built);
+    }
+    return out;
+}
+
+function transcriptFooter(format, transcripts) {
+    if (format === 'none') return 'Transcripts are turned off';
+    if (!transcripts.length) return 'No transcript, the ticket was too large or the channel was gone';
+    const html = transcripts.find((t) => !t.text);
+    if (html && !html.imagesSaved) return 'Transcript attached (too big to include images)';
+    return transcripts.length > 1 ? 'Transcripts attached' : 'Transcript attached';
+}
+
 async function closeTicket(client, staleTicket, closer, closeReason) {
     const [ticket] = await sql`UPDATE tickets SET status = 'closing' WHERE id = ${staleTicket.id} AND status = 'open' RETURNING *`;
     if (!ticket) return { error: 'This ticket is already closing.' };
@@ -376,10 +447,9 @@ async function closeTicket(client, staleTicket, closer, closeReason) {
         await channel.send(`🔒 Closed by **${closer.tag}**. Saving the transcript, this channel will be deleted in a few seconds.`).catch(() => {});
     }
 
-    const transcript = channel ? await buildTranscript(channel, ticket.number).catch((err) => {
-        console.error(`Transcript failed for ticket ${ticket.number}:`, err);
-        return null;
-    }) : null;
+    const format = config?.transcript_format ?? 'html';
+    const transcripts = channel ? await buildTranscripts(channel, ticket.number, format) : [];
+    const transcript = transcripts[0] ?? null;
 
     const closedAt = Date.now();
     await sql`
@@ -399,16 +469,21 @@ async function closeTicket(client, staleTicket, closer, closeReason) {
             { name: 'Opened', value: `<t:${Math.floor(Number(ticket.created_at) / 1000)}:f>`, inline: true },
             { name: 'Closed', value: `<t:${Math.floor(closedAt / 1000)}:f>`, inline: true },
         )
-        .setFooter({ text: transcript ? (transcript.imagesSaved ? 'Transcript attached' : 'Transcript attached (too big to include images)') : 'No transcript, the ticket was too large or the channel was gone' })
+        .setFooter({ text: transcriptFooter(format, transcripts) })
         .setTimestamp(closedAt);
 
-    const files = () => (transcript ? [new AttachmentBuilder(transcript.buffer, { name: transcript.filename })] : []);
+    const files = () => transcripts.map((t) => new AttachmentBuilder(t.buffer, { name: t.filename }));
 
     const logChannel = config?.log_channel_id ? guild?.channels.cache.get(config.log_channel_id) : null;
     await logChannel?.send({ embeds: [summary], files: files() }).catch(err => console.error('Failed to post ticket transcript:', err));
 
     const opener = await client.users.fetch(ticket.opener_id).catch(() => null);
-    await opener?.send({ content: `Your ticket in **${guild?.name ?? 'a server'}** was closed. Here's a copy of the conversation.`, embeds: [summary], files: files() }).catch(() => {});
+    const shareCopy = config?.dm_transcript !== false && transcripts.length > 0;
+    await opener?.send({
+        content: `Your ticket in **${guild?.name ?? 'a server'}** was closed.${shareCopy ? ' Here\'s a copy of the conversation.' : ''}`,
+        embeds: [summary],
+        files: shareCopy ? files() : [],
+    }).catch(() => {});
 
     if (guild) await logTicketEvent(guild, summary);
 
@@ -533,6 +608,7 @@ async function handleTicketInteraction(interaction) {
 }
 
 module.exports = {
+    TRANSCRIPT_FORMATS,
     initTicketDB,
     updateTicketSettings,
     getTicketConfig,

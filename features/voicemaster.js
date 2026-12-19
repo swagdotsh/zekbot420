@@ -1,5 +1,5 @@
 const { PermissionsBitField } = require('discord.js');
-const { getManagedChannel, isVoiceMasterOrStaff, deleteManagedChannel } = require('../commands/voicemaster/vmManager');
+const { getManagedChannel, isVoiceMasterOrStaff, deleteManagedChannel, buildVcInfo } = require('../commands/voicemaster/vmManager');
 
 function withControlledVc(member, action) {
     const voiceChannel = member?.voice?.channel;
@@ -51,4 +51,12 @@ const kick = (member, target, missingTarget) => withControlledVc(member, async (
     return { content: `Kicked **${target.displayName}** from the VC.` };
 });
 
-module.exports = { deleteVc, toggleLock, setLimit, rename, kick };
+function vcInfo(member, channel = null) {
+    const target = channel ?? member?.voice?.channel;
+    if (!target) return { error: 'Join a VoiceMaster VC, or pick one, to see its info.' };
+    const managed = getManagedChannel(member.client, target.id);
+    if (!managed) return { error: `${target} isn't a VoiceMaster VC.` };
+    return { embeds: [buildVcInfo(target, managed)], allowedMentions: { parse: [] } };
+}
+
+module.exports = { deleteVc, toggleLock, setLimit, rename, kick, vcInfo };

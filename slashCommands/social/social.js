@@ -4,6 +4,10 @@ const twitter = require('../../social/twitter');
 const instagram = require('../../social/instagram');
 const roblox = require('../../social/roblox');
 const sandbox = require('../../social/sandbox');
+const steam = require('../../social/steam');
+const minecraft = require('../../social/minecraft');
+const twitch = require('../../social/twitch');
+const reddit = require('../../social/reddit');
 const { fail } = require('../../ui');
 
 const HANDLERS = {
@@ -14,9 +18,15 @@ const HANDLERS = {
     roblox: (o) => roblox.lookup(o.getString('user', true)),
     'sandbox profile': (o) => sandbox.profile(o.getString('user', true)),
     'sandbox post': (o) => sandbox.post(o.getString('post', true)),
+    steam: (o) => steam.profile(o.getString('user', true)),
+    minecraft: (o) => minecraft.profile(o.getString('user', true)),
+    twitch: (o) => twitch.profile(o.getString('user', true)),
+    'reddit user': (o) => reddit.user(o.getString('user', true)),
+    'reddit subreddit': (o, interaction) => reddit.subreddit(o.getString('subreddit', true), { nsfwAllowed: Boolean(interaction.channel?.nsfw) }),
 };
 
-const PLATFORM_NAMES = { github: 'GitHub', twitter: 'X', instagram: 'Instagram', roblox: 'Roblox', sandbox: 'sandbox' };
+const PLATFORM_NAMES = { github: 'GitHub', twitter: 'X', instagram: 'Instagram', roblox: 'Roblox', sandbox: 'sandbox', steam: 'Steam', minecraft: 'Minecraft', twitch: 'Twitch', reddit: 'Reddit' };
+const KNOWN_ERRORS = [github.LookupError, sandbox.SandboxError, twitch.TwitchError, reddit.RedditError];
 
 const userOption = (description) => (opt) => opt.setName('user').setDescription(description).setRequired(true).setMaxLength(100);
 
@@ -24,7 +34,7 @@ module.exports = {
     cooldown: 4,
     data: new SlashCommandBuilder()
         .setName('social')
-        .setDescription('Look up profiles on GitHub, X, Instagram, Roblox, sandbox and more')
+        .setDescription('Look up profiles on GitHub, X, Instagram, Steam, Twitch, Reddit and more')
         .setIntegrationTypes(0, 1)
         .setContexts(0, 1, 2)
         .addSubcommandGroup((group) =>
@@ -44,7 +54,19 @@ module.exports = {
                 .addSubcommand((sub) => sub.setName('profile').setDescription('A sandbox profile')
                     .addStringOption(userOption('sandbox username or profile link')))
                 .addSubcommand((sub) => sub.setName('post').setDescription('A sandbox post')
-                    .addStringOption((opt) => opt.setName('post').setDescription('Post link or number').setRequired(true).setMaxLength(200)))),
+                    .addStringOption((opt) => opt.setName('post').setDescription('Post link or number').setRequired(true).setMaxLength(200))))
+        .addSubcommand((sub) => sub.setName('steam').setDescription('A Steam profile')
+            .addStringOption(userOption('Steam custom URL name, SteamID64 or profile link')))
+        .addSubcommand((sub) => sub.setName('minecraft').setDescription('A Minecraft Java account, skin and NameMC profile')
+            .addStringOption(userOption('Minecraft username, UUID or NameMC link')))
+        .addSubcommand((sub) => sub.setName('twitch').setDescription('A Twitch channel and whether it\'s live')
+            .addStringOption(userOption('Twitch username or channel link')))
+        .addSubcommandGroup((group) =>
+            group.setName('reddit').setDescription('Reddit users and subreddits')
+                .addSubcommand((sub) => sub.setName('user').setDescription('A Reddit user')
+                    .addStringOption(userOption('Reddit username, like spez or u/spez')))
+                .addSubcommand((sub) => sub.setName('subreddit').setDescription('A subreddit and what\'s hot in it')
+                    .addStringOption((opt) => opt.setName('subreddit').setDescription('Subreddit name or link, like r/discordapp').setRequired(true).setMaxLength(100)))),
 
     async execute(interaction) {
         const group = interaction.options.getSubcommandGroup(false);
@@ -55,11 +77,11 @@ module.exports = {
 
         await interaction.deferReply({ loadingText: `Looking that up on ${PLATFORM_NAMES[group ?? sub]}...` });
         try {
-            const result = await handler(interaction.options);
+            const result = await handler(interaction.options, interaction);
             if (result.error) return interaction.editReply(fail(result.error));
             return interaction.editReply({ content: '', ...result });
         } catch (error) {
-            if (error instanceof github.LookupError || error instanceof sandbox.SandboxError) return interaction.editReply(fail(error.message));
+            if (KNOWN_ERRORS.some((type) => error instanceof type)) return interaction.editReply(fail(error.message));
             console.error(`[social] /social ${key} failed:`, error);
             return interaction.editReply(fail(`Couldn't reach ${PLATFORM_NAMES[group ?? sub]} right now. Try again in a moment.`));
         }

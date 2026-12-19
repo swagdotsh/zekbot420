@@ -2,6 +2,7 @@ const { ChannelType, EmbedBuilder, PermissionFlagsBits } = require('discord.js')
 const { getJailConfig, setJailConfig, deleteJailConfig, jailUser, getJailedUser, getJailedUsers, unjailUser } = require('../jailHandler');
 const { logJail, logUnjail } = require('../log');
 const { parseSimpleDuration, formatLargestUnit } = require('../duration');
+const { punishmentEmbed } = require('../punishmentMessages');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 const REASON = 'zekbot420 jail setup';
@@ -41,9 +42,15 @@ async function jail({ guild, moderator, target, durationMs, setupHint }) {
     await logJail(null, guild, target, moderator, durationMs ? formatLargestUnit(durationMs) : null);
 
     const durationText = durationMs ? ` for **${formatLargestUnit(durationMs)}**` : ' indefinitely';
-    await jailChannel.send({
-        embeds: [new EmbedBuilder().setColor('#ff0000').setDescription(`🔒 <@${target.id}>, you have been jailed${durationText} by **${moderator.user.tag}**.`)],
-    });
+    const notice = await punishmentEmbed('jail', {
+        guild,
+        user: target.user,
+        moderator: moderator.user,
+        duration: durationMs ? formatLargestUnit(durationMs) : 'forever',
+    }, new EmbedBuilder().setColor('#ff0000').setDescription(`🔒 <@${target.id}>, you have been jailed${durationText} by **${moderator.user.tag}**.`));
+    if (notice) {
+        await jailChannel.send({ embeds: [notice] }).catch(() => {});
+    }
     return { content: `✅ **${target.user.tag}** has been jailed${durationText}.` };
 }
 

@@ -2,6 +2,7 @@ const { EmbedBuilder } = require('discord.js');
 const { logWarn, logUnwarn } = require('../log');
 const { readJson, updateJson } = require('../jsonStore');
 const { guildFile } = require('../paths');
+const { sendPunishmentDm } = require('../punishmentMessages');
 
 const warnsPath = (guildId) => guildFile(guildId, 'warns.json');
 const unixNow = () => Math.floor(Date.now() / 1000);
@@ -33,7 +34,7 @@ async function addWarn({ client, guild, target, moderator, reason }) {
     });
     const count = store[target.id].length;
 
-    await dm(target, new EmbedBuilder()
+    await sendPunishmentDm(target, 'warn', { guild, user: target.user, moderator, reason, warns: count }, new EmbedBuilder()
         .setColor('#ffcc00')
         .setTitle('Warning')
         .setDescription(`You have been warned in **${guild.name}**.`)
@@ -44,7 +45,7 @@ async function addWarn({ client, guild, target, moderator, reason }) {
             { name: 'Total Warnings', value: String(count), inline: true }
         )
         .setFooter({ text: `Server ID: ${guild.id}` })
-        .setTimestamp(), 'warn');
+        .setTimestamp());
 
     await logWarn(client, guild, target.user, moderator, reason, count);
     return `👍 **Warned ${target.user.tag} for**: *${reason}*\n-# ${target.user.tag} is on ${count} warn(s).`;

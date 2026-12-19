@@ -10,6 +10,7 @@ const {
     ButtonBuilder,
     ButtonStyle,
     ChannelType,
+    EmbedBuilder,
     ModalBuilder,
     PermissionsBitField,
     TextInputBuilder,
@@ -141,12 +142,50 @@ function buildVoiceMasterPanel(channelId) {
                 .setLabel('Set Limit')
                 .setStyle(ButtonStyle.Primary),
             new ButtonBuilder()
+                .setCustomId(`vm:info:${channelId}`)
+                .setEmoji('ℹ️')
+                .setLabel('Info')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
                 .setCustomId(`vm:delete:${channelId}`)
                 .setEmoji('🗑️')
                 .setLabel('Delete VC')
                 .setStyle(ButtonStyle.Danger),
         ),
     ];
+}
+
+function buildVcInfo(channel, managed) {
+    const everyone = channel.permissionOverwrites.cache.get(channel.guild.roles.everyone.id);
+    const locked = everyone?.deny.has(PermissionsBitField.Flags.Connect) ?? false;
+    const hidden = everyone?.deny.has(PermissionsBitField.Flags.ViewChannel) ?? false;
+    const people = channel.members.filter((m) => !m.user.bot);
+    const bots = channel.members.size - people.size;
+    const created = Math.floor((managed.createdAt ?? channel.createdTimestamp) / 1000);
+    const permitted = channel.permissionOverwrites.cache
+        .filter((o) => o.type === 1 && o.id !== managed.ownerId && o.id !== channel.guild.members.me?.id && o.allow.has(PermissionsBitField.Flags.Connect))
+        .map((o) => `<@${o.id}>`);
+    const blocked = channel.permissionOverwrites.cache
+        .filter((o) => o.type === 1 && o.deny.has(PermissionsBitField.Flags.Connect))
+        .map((o) => `<@${o.id}>`);
+    const list = (items) => (items.length ? `${items.slice(0, 15).join(', ')}${items.length > 15 ? ` and ${items.length - 15} more` : ''}` : 'None');
+
+    const embed = new EmbedBuilder()
+        .setColor(locked ? 0xed4245 : 0x57f287)
+        .setTitle(`ℹ️ ${channel.name}`)
+        .addFields(
+            { name: 'Owner', value: `<@${managed.ownerId}>`, inline: true },
+            { name: 'Created', value: `<t:${created}:R>`, inline: true },
+            { name: 'Status', value: [locked ? '🔒 Locked' : '🔓 Open', hidden ? '👻 Hidden' : null].filter(Boolean).join('\n'), inline: true },
+            { name: 'People', value: `${people.size}${channel.userLimit ? ` / ${channel.userLimit}` : ''}${bots ? ` (+${bots} bot${bots === 1 ? '' : 's'})` : ''}`, inline: true },
+            { name: 'Bitrate', value: `${Math.round(channel.bitrate / 1000)} kbps`, inline: true },
+            { name: 'Region', value: channel.rtcRegion ?? 'Automatic', inline: true },
+            { name: 'In the VC', value: list(people.map((m) => `${m}`)) },
+        )
+        .setFooter({ text: `Channel ID: ${channel.id}` });
+    if (permitted.length) embed.addFields({ name: 'Let in', value: list(permitted) });
+    if (blocked.length) embed.addFields({ name: 'Blocked', value: list(blocked) });
+    return embed;
 }
 
 async function getManagedInteractionTarget(interaction, channelId) {
@@ -190,6 +229,18 @@ async function handleVoiceMasterButton(interaction) {
     if (!interaction.isButton() || !interaction.customId.startsWith('vm:')) return false;
 
     const [, action, channelId] = interaction.customId.split(':');
+
+    if (action === 'info') {
+        const managed = getManagedChannel(interaction.client, channelId);
+        const channel = managed ? await interaction.guild.channels.fetch(channelId).catch(() => null) : null;
+        if (!managed || !channel) {
+            await interaction.reply({ content: 'That VoiceMaster VC no longer exists or is not managed by me.', flags: MessageFlags.Ephemeral });
+            return true;
+        }
+        await interaction.reply({ embeds: [buildVcInfo(channel, managed)], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+        return true;
+    }
+
     const target = await getManagedInteractionTarget(interaction, channelId);
     if (!target) return true;
 
@@ -568,7 +619,8 @@ async function createManagedChannelForMember(oldState, newState) {
                     `\` ${P}dvc \` - Delete your VC\n` +
                     `\` ${P}kvc @user \` - Kick someone from your VC\n` +
                     `\` ${P}sl [0/2-99] \` - Set user limit, or remove it with \`${P}sl\` / \`${P}sl 0\`\n` +
-                    `\` ${P}rmvc new name \` - Rename your VC\n\n` +
+                    `\` ${P}rmvc new name \` - Rename your VC\n` +
+                    `\` ${P}vcinfo \` - See who owns the VC and its settings\n\n` +
                     'Server staff with the **Manage Channels** can also use these controls.',
                 components: buildVoiceMasterPanel(channel.id),
                 allowedMentions: {
@@ -752,4 +804,5 @@ module.exports = {
     handleVoiceStateUpdate,
     handleVoiceMasterInteraction,
     restoreManagedChannels,
+    buildVcInfo,
 };
