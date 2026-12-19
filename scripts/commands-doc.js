@@ -125,7 +125,7 @@ const RENAMED = [
     ['/reactionmute, /unreactionmute', '/reactionmute add, /reactionmute remove'], ['/snipe, /rs, /clearsnipe', '/snipe message, /snipe reaction, /snipe clear'],
     ['/react, /removereact, /removeallreacts', '/react add, /react remove, /react clear'], ['/addemoji, /fetchemoji', '/emoji add, /emoji fetch'],
     ['/avatar, /banner, /serveravatar, /serverbanner', '/user avatar, /user banner, /user serveravatar, /user serverbanner'],
-    ['/info, /ping, /status, /uptime', '/bot info, /bot ping, /bot status, /bot uptime'],
+    ['/donate, /info, /ping, /status, /uptime', '/bot donate, /bot info, /bot ping, /bot status, /bot uptime'],
     ['/lvc, /sl, /rmvc, /kvc, /dvc, /vcban', '/vc lock, /vc limit, /vc rename, /vc kick, /vc delete, /vc ban'],
     ['/convert time, /set timezone, /helptz', '/time convert, /time timezone, /time zones'], ['/remindme, /settimer', '/time remind, /time timer'],
     ['/translate, /badtranslate', '/translate text, /translate bad'], ['/fnstats, /itemshop', '/fortnite stats, /fortnite shop'],

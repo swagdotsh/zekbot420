@@ -2618,7 +2618,13 @@ See your shortcuts
 
 ### /bot
 
-About zekbot420: info, latency, status and uptime
+About zekbot420: info, latency, status, uptime and donating
+
+#### `/bot donate`
+
+Support zekbot420 on Ko-fi
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
 
 #### `/bot info`
 
@@ -2710,7 +2716,7 @@ These commands still work the same way under their new names.
 | `/react, /removereact, /removeallreacts` | `/react add, /react remove, /react clear` |
 | `/addemoji, /fetchemoji` | `/emoji add, /emoji fetch` |
 | `/avatar, /banner, /serveravatar, /serverbanner` | `/user avatar, /user banner, /user serveravatar, /user serverbanner` |
-| `/info, /ping, /status, /uptime` | `/bot info, /bot ping, /bot status, /bot uptime` |
+| `/donate, /info, /ping, /status, /uptime` | `/bot donate, /bot info, /bot ping, /bot status, /bot uptime` |
 | `/lvc, /sl, /rmvc, /kvc, /dvc, /vcban` | `/vc lock, /vc limit, /vc rename, /vc kick, /vc delete, /vc ban` |
 | `/convert time, /set timezone, /helptz` | `/time convert, /time timezone, /time zones` |
 | `/remindme, /settimer` | `/time remind, /time timer` |
