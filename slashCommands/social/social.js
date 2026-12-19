@@ -1,4 +1,4 @@
-const { MessageFlags, SlashCommandBuilder } = require('discord.js');
+const { MessageFlags, PermissionFlagsBits, SlashCommandBuilder } = require('discord.js');
 const github = require('../../social/github');
 const twitter = require('../../social/twitter');
 const instagram = require('../../social/instagram');
@@ -8,6 +8,7 @@ const steam = require('../../social/steam');
 const minecraft = require('../../social/minecraft');
 const twitch = require('../../social/twitch');
 const reddit = require('../../social/reddit');
+const { findLinks, renderLink, ALL_PLATFORMS, PLATFORM_NAMES: POST_PLATFORM_NAMES } = require('../../socialEmbeds');
 const { fail } = require('../../ui');
 
 const HANDLERS = {
@@ -30,6 +31,23 @@ const KNOWN_ERRORS = [github.LookupError, sandbox.SandboxError, twitch.TwitchErr
 
 const userOption = (description) => (opt) => opt.setName('user').setDescription(description).setRequired(true).setMaxLength(100);
 
+async function embed(interaction) {
+    const raw = interaction.options.getString('link', true).trim().replace(/^<|>$/g, '');
+    const [link] = findLinks(raw, ALL_PLATFORMS);
+    if (!link) {
+        return interaction.reply({ content: fail('That isn\'t an X, Instagram, TikTok or sandbox post link.'), flags: MessageFlags.Ephemeral });
+    }
+
+    await interaction.deferReply({ loadingText: `Fetching ${POST_PLATFORM_NAMES[link.type]} post...` });
+    const canAttach = interaction.appPermissions?.has(PermissionFlagsBits.AttachFiles) ?? true;
+    try {
+        return await interaction.editReply(await renderLink(link, interaction.guild, canAttach));
+    } catch (error) {
+        console.warn(`[social] /social embed ${link.type} ${link.id}:`, error.message);
+        return interaction.editReply(fail('Couldn\'t load that post. It may be private, deleted, or age-restricted.')).catch(() => {});
+    }
+}
+
 module.exports = {
     cooldown: 4,
     data: new SlashCommandBuilder()
@@ -37,6 +55,8 @@ module.exports = {
         .setDescription('Look up profiles on GitHub, X, Instagram, Steam, Twitch, Reddit and more')
         .setIntegrationTypes(0, 1)
         .setContexts(0, 1, 2)
+        .addSubcommand((sub) => sub.setName('embed').setDescription('Show an X, Instagram, TikTok or sandbox post with its media')
+            .addStringOption((opt) => opt.setName('link').setDescription('The post link').setRequired(true).setMaxLength(500)))
         .addSubcommandGroup((group) =>
             group.setName('github').setDescription('GitHub profiles and repositories')
                 .addSubcommand((sub) => sub.setName('profile').setDescription('A GitHub user or organization')
@@ -69,6 +89,7 @@ module.exports = {
                     .addStringOption((opt) => opt.setName('subreddit').setDescription('Subreddit name or link, like r/discordapp').setRequired(true).setMaxLength(100)))),
 
     async execute(interaction) {
+        if (interaction.options.getSubcommand() === 'embed' && !interaction.options.getSubcommandGroup(false)) return embed(interaction);
         const group = interaction.options.getSubcommandGroup(false);
         const sub = interaction.options.getSubcommand();
         const key = group ? `${group} ${sub}` : sub;

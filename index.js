@@ -63,7 +63,7 @@ const {isConnectionAlive} = require('./voiceConnection');
 const {handle: handleStickyRoles} = require('./stickyrolesHandler');
 const {loadSlashCommands} = require('./slashLoader');
 const {initPrefixes, getPrefix, runWithPrefix} = require('./prefix');
-const {handleSocialEmbed} = require('./socialEmbeds');
+const {handleSocialEmbed, handleSocialEmbedUpdate} = require('./socialEmbeds');
 const {gatewayPlatformOptions} = require('./platformIcon');
 const {handleConfessionInteraction} = require('./confessions');
 const {handleBumpMessage, startBumpReminderLoop} = require('./bumpReminders');
@@ -331,7 +331,7 @@ async function startupStep(label, step, { retry = false } = {}) {
 
 client.once('clientReady', async () => {
     console.log(`Logged in as ${client.user.tag}`);
-    client.user.setActivity('the national football league', {type: 3}); // watching [...]
+    client.user.setActivity('zekbot420.swagrelated.com', {type: 0});
     startBumpReminderLoop(client);
     startVcBanLoop();
     syncPerks(client).catch((error) => console.error('Failed to sync booster perks:', error));
@@ -488,6 +488,8 @@ client.on('messageUpdate', async (oldMessage, newMessage) => {
         if (newMessage.partial) {
             newMessage = await newMessage.fetch().catch(() => null);
         }
+
+        if (newMessage) handleSocialEmbedUpdate(newMessage);
 
         if (newMessage?.guild && newMessage.author?.bot) {
             await handleBumpMessage(newMessage).catch(console.error);

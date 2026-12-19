@@ -1860,6 +1860,14 @@ Steam and Minecraft lookups work out of the box. Twitch needs `TWITCH_CLIENT_ID`
 
 Look up profiles on GitHub, X, Instagram, Steam, Twitch, Reddit and more
 
+#### `/social embed`
+
+Show an X, Instagram, TikTok or sandbox post with its media
+
+- `link` (required, text): The post link
+
+<sub>Works anywhere, including DMs and servers without the bot</sub>
+
 #### `/social github profile`
 
 A GitHub user or organization

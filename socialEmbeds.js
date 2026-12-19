@@ -1,5 +1,5 @@
 const path = require('path');
-const { AttachmentBuilder, PermissionFlagsBits } = require('discord.js');
+const { AttachmentBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const { readJson, updateJson } = require('./jsonStore');
 const { DATA_DIR } = require('./paths');
 const { fetchLimited, fetchWithInfo } = require('./safeFetch');
@@ -375,7 +375,26 @@ function buildContent(post, skipped) {
     return [header, body, footer].filter(Boolean).join('\n');
 }
 
+const ALL_PLATFORMS = { x: true, instagram: true, tiktok: true, sandbox: true };
+
+function fetchPost(link) {
+    if (link.type === 'x') return fetchXPost(link.handle, link.id);
+    if (link.type === 'tiktok') return fetchTikTokPost(link);
+    if (link.type === 'sandbox') return fetchSandboxPost(link.id);
+    return fetchInstagramPost(link.kind, link.id);
+}
+
+async function renderLink(link, guild, canAttach) {
+    const post = await fetchPost(link);
+    const { files, skipped } = canAttach
+        ? await downloadMedia(post, guild)
+        : { files: [], skipped: post.media.map((m) => m.link ?? candidateUrl(m.candidates[0])) };
+    return { content: buildContent(post, skipped), files, allowedMentions: { parse: [] } };
+}
+
 const userCooldowns = new Map();
+const pendingHides = new Map();
+const HIDE_WINDOW_MS = 60 * 1000;
 
 function findLinks(content, config) {
     const links = [];
@@ -438,8 +457,8 @@ async function handleSocialEmbed(message) {
     userCooldowns.set(message.author.id, now + USER_COOLDOWN_MS);
 
     if (config.hideOriginalEmbed && perms.has(PermissionFlagsBits.ManageMessages)) {
-        message.suppressEmbeds(true).catch(() => {});
-        setTimeout(() => message.suppressEmbeds(true).catch(() => {}), 3000).unref?.();
+        pendingHides.set(message.id, now + HIDE_WINDOW_MS);
+        hideEmbeds(message);
     }
 
     for (const link of links) {
@@ -450,23 +469,7 @@ async function handleSocialEmbed(message) {
         if (!status) return;
 
         try {
-            const post = link.type === 'x'
-                ? await fetchXPost(link.handle, link.id)
-                : link.type === 'tiktok'
-                    ? await fetchTikTokPost(link)
-                    : link.type === 'sandbox'
-                        ? await fetchSandboxPost(link.id)
-                        : await fetchInstagramPost(link.kind, link.id);
-
-            const { files, skipped } = canAttach
-                ? await downloadMedia(post, message.guild)
-                : { files: [], skipped: post.media.map((m) => m.link ?? candidateUrl(m.candidates[0])) };
-
-            await status.edit({
-                content: buildContent(post, skipped),
-                files,
-                allowedMentions: { parse: [] },
-            });
+            await status.edit(await renderLink(link, message.guild, canAttach));
         } catch (error) {
             console.warn(`[socialEmbeds] ${link.type} ${link.id}:`, error.message);
             await status.edit({ content: fail("Couldn't load that post. It may be private, deleted, or age-restricted.") }).catch(() => {});
@@ -475,13 +478,32 @@ async function handleSocialEmbed(message) {
     }
 }
 
+function hideEmbeds(message) {
+    message.suppressEmbeds(true).catch((error) => console.warn('[socialEmbeds] could not hide link preview:', error.message));
+}
+
+function handleSocialEmbedUpdate(message) {
+    const until = pendingHides.get(message.id);
+    if (!until) return;
+    if (until < Date.now()) {
+        pendingHides.delete(message.id);
+        return;
+    }
+    if (message.embeds?.length && !message.flags?.has(MessageFlags.SuppressEmbeds)) hideEmbeds(message);
+}
+
 setInterval(() => {
     const now = Date.now();
     for (const [userId, until] of userCooldowns) if (until < now) userCooldowns.delete(userId);
+    for (const [messageId, until] of pendingHides) if (until < now) pendingHides.delete(messageId);
 }, 60 * 1000).unref();
 
 module.exports = {
     handleSocialEmbed,
+    handleSocialEmbedUpdate,
+    renderLink,
+    ALL_PLATFORMS,
+    PLATFORM_NAMES,
     calledContent,
     TRIGGERS,
     getConfig,
