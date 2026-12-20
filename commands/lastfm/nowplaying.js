@@ -24,6 +24,16 @@ module.exports = {
     ...nowPlaying,
     execute(message, args) {
         const sub = SUBCOMMANDS.get(args[0]?.toLowerCase());
-        return sub ? sub.execute(message, args.slice(1)) : nowPlaying.execute(message, args);
+        if (sub) return sub.execute(message, args.slice(1));
+        const start = Date.now();
+        const queued = start - message.createdTimestamp;
+        const original = message.reply.bind(message);
+        message.reply = (...replyArgs) => {
+            const ready = Date.now() - start;
+            return original(...replyArgs).finally(() => {
+                console.log(`[np timing] total: beforeHandler=${queued}ms handler=${ready}ms send=${Date.now() - start - ready}ms userToReply=${Date.now() - message.createdTimestamp}ms`);
+            });
+        };
+        return nowPlaying.execute(message, args);
     },
 };
