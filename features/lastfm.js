@@ -268,7 +268,9 @@ async function trackStats(username, artist, track) {
 }
 
 async function nowPlayingEmbed(username, { member, user }) {
+    const t0 = Date.now();
     const tracks = asList((await api('user.getRecentTracks', { user: username, limit: 50 }))?.recenttracks?.track);
+    const tRecent = Date.now() - t0;
     const track = tracks[0];
     if (!track) return { error: `No recent tracks found for **${username}**.` };
 
@@ -276,7 +278,10 @@ async function nowPlayingEmbed(username, { member, user }) {
     const artist = track.artist?.['#text'];
     const album = track.album?.['#text'];
     const albumArt = track.image?.[3]?.['#text'] || track.image?.at?.(-1)?.['#text'] || null;
-    const [color, stats] = await Promise.all([coverColor(albumArt), trackStats(username, artist, song)]);
+    const t1 = Date.now();
+    const timed = (p) => p.then((v) => [v, Date.now() - t1]);
+    const [[color, tColor], [stats, tStats]] = await Promise.all([timed(coverColor(albumArt)), timed(trackStats(username, artist, song))]);
+    console.log(`[np timing] ${username}: recentTracks=${tRecent}ms coverColor=${tColor}ms trackInfo=${tStats}ms`);
     const streak = playStreak(tracks);
 
     const footer = [
