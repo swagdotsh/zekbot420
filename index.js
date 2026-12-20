@@ -426,10 +426,21 @@ client.on('messageCreate', async (message) => {
     if (!message.author.bot && message.guild) {
         activity.recordMessage(message);
         handleAutoresponse(message).catch(console.error);
-        await handleMessageXP(message).catch(console.error);
-        await handleAfkMessage(message).catch(console.error);
-        await handleTrapMessage(message).catch(console.error);
-        await handleTtsMessage(message).catch(console.error);
+        const isCommand = message.content.startsWith(getPrefix(message.guild.id));
+        const gateway = Date.now() - message.createdTimestamp;
+        const hookTimes = [];
+        const timeHook = (name, hook) => {
+            const start = Date.now();
+            return hook(message).catch(console.error).finally(() => hookTimes.push(`${name}=${Date.now() - start}ms`));
+        };
+        Promise.all([
+            timeHook('xp', handleMessageXP),
+            timeHook('afk', handleAfkMessage),
+            timeHook('trap', handleTrapMessage),
+            timeHook('tts', handleTtsMessage),
+        ]).then(() => {
+            if (isCommand) console.log(`[hook timing] gateway=${gateway}ms ${hookTimes.join(' ')}`);
+        });
         handleStreakMessage(message).catch(console.error);
         handleSocialEmbed(message).catch(console.error);
     }
