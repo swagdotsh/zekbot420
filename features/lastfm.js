@@ -44,9 +44,21 @@ function pickImage(images, sizes) {
     return null;
 }
 
+const LINK_CACHE_MS = 10 * 60 * 1000;
+const linkCache = new Map();
+
 async function linkedUsername(discordId) {
+    const hit = linkCache.get(discordId);
+    if (hit && Date.now() - hit.at < LINK_CACHE_MS) return hit.username;
     const rows = await sql`SELECT lastfm_username FROM lastfm_connections WHERE discord_id = ${discordId}`;
-    return rows[0]?.lastfm_username ?? null;
+    const username = rows[0]?.lastfm_username ?? null;
+    if (username) linkCache.set(discordId, { username, at: Date.now() });
+    else linkCache.delete(discordId);
+    return username;
+}
+
+function forgetLinkedUsername(discordId) {
+    linkCache.delete(discordId);
 }
 
 async function resolveUsername(explicit, discordId) {
@@ -256,7 +268,7 @@ async function trackStats(username, artist, track) {
 }
 
 async function nowPlayingEmbed(username, { member, user }) {
-    const tracks = asList((await api('user.getRecentTracks', { user: username, limit: 200 }))?.recenttracks?.track);
+    const tracks = asList((await api('user.getRecentTracks', { user: username, limit: 50 }))?.recenttracks?.track);
     const track = tracks[0];
     if (!track) return { error: `No recent tracks found for **${username}**.` };
 
@@ -321,6 +333,7 @@ module.exports = {
     api,
     pickImage,
     linkedUsername,
+    forgetLinkedUsername,
     resolveUsername,
     recentTrack,
     topList,

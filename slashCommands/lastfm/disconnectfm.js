@@ -1,6 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 
 const { sql } = require('../../db');
+const { forgetLinkedUsername } = require('../../features/lastfm');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -19,6 +20,7 @@ module.exports = {
         }
 
         await sql`DELETE FROM lastfm_connections WHERE discord_id = ${interaction.user.id}`
+        forgetLinkedUsername(interaction.user.id);
 
         return interaction.editReply(`✅ Disconnected your last.fm account (**${rows[0].lastfm_username}**).`);
     }
