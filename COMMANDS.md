@@ -2367,14 +2367,6 @@ Bites someone
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
 
-#### `/roleplay bonk`
-
-Bonks someone
-
-- `user` (required, user): Who
-
-<sub>Works anywhere, including DMs and servers without the bot</sub>
-
 #### `/roleplay slap`
 
 Slaps someone
@@ -2399,25 +2391,9 @@ Kicks someone
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
 
-#### `/roleplay yeet`
-
-Yeets someone
-
-- `user` (required, user): Who
-
-<sub>Works anywhere, including DMs and servers without the bot</sub>
-
 #### `/roleplay shoot`
 
 Shoots someone
-
-- `user` (required, user): Who
-
-<sub>Works anywhere, including DMs and servers without the bot</sub>
-
-#### `/roleplay baka`
-
-Calls someone a baka
 
 - `user` (required, user): Who
 
