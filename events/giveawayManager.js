@@ -3,6 +3,7 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('
 
 const { sql } = require('../db');
 const { createDueScheduler } = require('../dueScheduler');
+const { fail } = require('../ui');
 
 function enterButtonRow(id, disabled = false) {
     return new ActionRowBuilder().addComponents(
@@ -64,7 +65,15 @@ async function endGiveaway(client, giveaway) {
     const channel = guild.channels.cache.get(giveaway.channel_id)
     if (channel && giveaway.message_id) {
         const msg = await channel.messages.fetch(giveaway.message_id).catch(() => null)
-        if (msg) await msg.edit({ components: [disabledRow] }).catch(() => null)
+        if (msg) await msg.edit({
+            embeds: [{
+                color: 0x99aab5,
+                title: `🎉 ${giveaway.title}`,
+                description: `This giveaway has ended.\n\n**Winner:** ${winner ? `<@${winner.user_id}>` : 'Nobody'}`,
+                footer: { text: `Giveaway ID: ${giveaway.id} • ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}` },
+            }],
+            components: [disabledRow],
+        }).catch(() => null)
     }
 
     if (!winner) {
@@ -130,7 +139,7 @@ module.exports = {
 
                 if (!giveaway || giveaway.ended) {
                     return interaction.followUp({
-                        content: 'This giveaway has already ended.',
+                        content: fail('This giveaway has already ended.'),
                         flags: MessageFlags.Ephemeral
                     })
                 }
@@ -149,7 +158,7 @@ module.exports = {
                 })
 
                 const content = inserted === null
-                    ? 'Something went wrong. Try again.'
+                    ? fail('Something went wrong. Try again.')
                     : inserted.length ? '🎉 You\'ve entered the giveaway! Good luck!' : 'You\'ve already entered this giveaway.'
                 return interaction.followUp({ content, flags: MessageFlags.Ephemeral })
             } catch (err) {

@@ -1,5 +1,6 @@
 const { PermissionFlagsBits } = require('discord.js');
 const { timeoutMember } = require('../../features/timeouts');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'timeout',
@@ -10,7 +11,7 @@ module.exports = {
         }
 
         const target = message.mentions.members.first();
-        if (!target) return message.reply('Mention a user to timeout.');
+        if (!target) return message.reply(fail('Mention a user to timeout.'));
 
         const result = await timeoutMember({
             guild: message.guild,
@@ -20,6 +21,6 @@ module.exports = {
             durationText: args[1],
             reason: args.slice(2).join(' ') || 'No reason specified',
         });
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };

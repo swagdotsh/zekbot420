@@ -192,6 +192,7 @@ function channelList(guild) {
             name: c.name,
             type: c.type,
             parentId: c.parentId,
+            botCanView: Boolean(c.permissionsFor(me)?.has(PermissionFlagsBits.ViewChannel)),
             botCanSend: Boolean(c.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])),
         }));
 }
@@ -364,6 +365,7 @@ function start(client) {
             return send(res, 500, { error: 'Something went wrong.' }, cors);
         });
     });
+    server.on('error', (error) => console.error('[dashboard] server error:', error.message));
     server.requestTimeout = 30 * 1000;
     const port = Number(process.env.DASHBOARD_PORT);
     const host = process.env.DASHBOARD_HOST || '127.0.0.1';

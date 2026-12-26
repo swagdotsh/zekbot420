@@ -5,6 +5,7 @@ const {
     EmbedBuilder,
     MessageFlags
 } = require('discord.js');
+const { reactionRoleBlocker } = require('../../reactionRoles');
 const { ok, fail } = require('../../ui');
 const { setLevelRole, removeLevelRole, getLevelRoles } = require('../../leveling');
 
@@ -105,6 +106,14 @@ module.exports = {
             if (!role) {
                 return interaction.reply({
                     content: fail('Please provide a valid role.'),
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
+            const problem = reactionRoleBlocker(interaction.member, role);
+            if (problem) {
+                return interaction.reply({
+                    content: fail(problem.replace('by reacting', 'by leveling up')),
                     flags: MessageFlags.Ephemeral
                 });
             }

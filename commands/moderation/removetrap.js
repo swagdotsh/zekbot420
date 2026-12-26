@@ -1,6 +1,7 @@
 const { currentPrefix } = require('../../prefix');
 const { PermissionsBitField } = require('discord.js');
 const { removeTrapChannelConfig } = require('../../events/trapHelper');
+const { ok, fail } = require('../../ui');
 
 module.exports = {
     name: 'removetrap',
@@ -20,7 +21,7 @@ module.exports = {
         const oldChannelId = await removeTrapChannelConfig(message.guild.id);
 
         if (!oldChannelId) {
-            return message.reply('No trap channel was configured for this server.');
+            return message.reply(fail('No trap channel was configured for this server.'));
         }
 
         if (!shouldDelete) {
@@ -32,7 +33,7 @@ module.exports = {
 
         const channel = message.guild.channels.cache.get(oldChannelId);
         if (!channel) {
-            return message.reply('Trap system disabled. The configured channel no longer exists.');
+            return message.reply(ok('Trap system disabled. The configured channel no longer exists.'));
         }
 
         if (!message.guild.members.me.permissions.has(PermissionsBitField.Flags.ManageChannels)) {
@@ -43,6 +44,6 @@ module.exports = {
 
         await channel.delete(`Trap channel removed by ${message.author.tag}`);
 
-        return message.reply('Trap system disabled and the trap channel was deleted.');
+        return message.reply(ok('Trap system disabled and the trap channel was deleted.'));
     },
 };

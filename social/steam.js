@@ -44,7 +44,7 @@ async function profile(input) {
         .setDescription(isPublic ? clip(summary, 500) || '*No summary*' : '🔒 This profile is private.');
 
     const fields = [
-        { name: 'Status', value: game ? `🎮 Playing ${game}` : STATE_DOT[state] ?? stripHtml(tag(xml, 'stateMessage')) ?? 'Unknown', inline: true },
+        { name: 'Status', value: game ? `🎮 Playing ${game}` : STATE_DOT[state] ?? (stripHtml(tag(xml, 'stateMessage')) || 'Unknown'), inline: true },
         { name: 'SteamID64', value: `\`${id64}\``, inline: true },
     ];
     const customUrl = tag(xml, 'customURL');

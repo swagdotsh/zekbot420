@@ -1,6 +1,7 @@
 const { currentPrefix } = require('../../prefix');
 const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const { setupTickets, deleteTicketConfig } = require('../../ticketHandler');
+const { fail, loading } = require('../../ui');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 
@@ -32,7 +33,7 @@ module.exports = {
         const categoryId = args.find(arg => message.guild.channels.cache.get(arg)?.type === ChannelType.GuildCategory) ?? null;
         const logChannel = message.mentions.channels.find(c => c.guildId === message.guild.id && c.type !== ChannelType.GuildCategory);
 
-        const loading = await message.reply('Setting up tickets...');
+        const status = await message.reply(loading('Setting up tickets...'));
         try {
             const result = await setupTickets(message.guild, {
                 categoryId,
@@ -40,9 +41,9 @@ module.exports = {
                 supportRoleIds: roleIds,
                 setupBy: message.author.tag,
             });
-            if (result.error) return loading.edit(result.error);
+            if (result.error) return status.edit(fail(result.error));
 
-            return loading.edit(
+            return status.edit(
                 `✅ Tickets are set up!\n` +
                 `**Category:** ${result.category.name}${result.createdCategory ? ' (created)' : ''}\n` +
                 `**Transcripts:** ${result.logChannel}${result.createdLog ? ' (created)' : ''}\n` +
@@ -51,7 +52,7 @@ module.exports = {
             );
         } catch (err) {
             console.error('ticketsetup failed:', err);
-            return loading.edit(`Something went wrong setting up tickets. ${SMIRK}`);
+            return status.edit(`Something went wrong setting up tickets. ${SMIRK}`);
         }
     },
 };

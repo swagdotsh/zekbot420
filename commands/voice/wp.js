@@ -58,7 +58,7 @@ module.exports = {
 
         const current = session.current;
         const status = session.player?.state?.status || 'unknown';
-        const elapsedMs = Date.now() - (current.startedAt || Date.now());
+        const elapsedMs = session.player?.state?.resource?.playbackDuration ?? 0;
 
         const totalMs = Number.isFinite(current.duration)
             ? current.duration * 1000

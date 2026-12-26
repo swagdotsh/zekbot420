@@ -6,11 +6,12 @@ const {
     InteractionContextType,
     MessageFlags
 } = require('discord.js');
+const { fail } = require('../../ui');
 
 const DATA_DIR = PROJECT_DATA_DIR;
 const TIMEZONES_PATH = path.join(DATA_DIR, 'userTimezones.json');
 
-const TIME_REGEX = /^(\d{1,2})(?::([0-5]\d))?\s*(AM|PM)\s+([A-Z]{2,5}|(?:GMT|UTC)?[+-]\d{1,2}(?::?[0-5]\d)?)$/i;
+const TIME_REGEX = /^(\d{1,2})(?::([0-5]\d))?\s*(AM|PM)?\s+([A-Z]{2,5}|(?:GMT|UTC)?[+-]\d{1,2}(?::?[0-5]\d)?)$/i;
 const GMT_REGEX = /^(?:GMT|UTC)?([+-])?(\d{1,2})(?::?([0-5]\d))?$/i;
 
 const TIMEZONE_ABBREVIATIONS = {
@@ -99,10 +100,10 @@ function parseTimeInput(input) {
 
     let hours = Number(match[1]);
     const minutes = match[2] ? Number(match[2]) : 0;
-    const meridiem = match[3].toUpperCase();
+    const meridiem = match[3]?.toUpperCase();
     const timezoneInput = match[4].toUpperCase();
 
-    if (hours < 1 || hours > 12) return null;
+    if (meridiem ? hours < 1 || hours > 12 : hours > 23 || !match[2]) return null;
 
     if (meridiem === 'AM' && hours === 12) {
         hours = 0;
@@ -172,7 +173,8 @@ module.exports = {
         if (!parsedTime) {
             return interaction.reply({
                 content:
-                    'Invalid time. Use a format like `5PM EST`, `7:30 PM PST`, `5PM GMT+2`, or `9:15 AM UTC-5`.',
+                    fail('Invalid time. Use a format like `5PM EST`, `7:30 PM PST`, `22:00 GMT+2`, or `9:15 AM UTC-5`.'),
+                flags: MessageFlags.Ephemeral,
             });
         }
 
@@ -181,7 +183,7 @@ module.exports = {
 
         if (!savedTimezone) {
             return interaction.reply({
-                content: 'You do not have a timezone saved yet. Set one with `/time timezone` first.',
+                content: fail('You do not have a timezone saved yet. Set one with `/time timezone` first.'),
                 flags: MessageFlags.Ephemeral,
             });
         }

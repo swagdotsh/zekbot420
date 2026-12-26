@@ -7,6 +7,7 @@ const { ordinal } = require('./birthdays');
 
 const API_URL = 'https://ws.audioscrobbler.com/2.0/';
 const COLOR = 0xd51007;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ART_BYTES = 5 * 1024 * 1024;
 const PLACEHOLDER_IMAGE = '2a96cbd8b46e442fc41c2b86b821562f';
 
@@ -92,6 +93,11 @@ async function playsInPeriod(kind, { username, artist, name, period }) {
     return Number.isFinite(plays) ? plays : 0;
 }
 
+async function trackPlaysSince(username, { artist, name }, sinceMs) {
+    const data = await api('user.getTrackScrobbles', { user: username, artist, track: name, limit: 200 });
+    return asList(data?.trackscrobbles?.track).filter((entry) => Number(entry?.date?.uts) * 1000 >= sinceMs).length;
+}
+
 const parsePlays = (raw) => (raw !== undefined && raw !== null && raw !== '' ? Number(raw) : null);
 
 async function itemInfo(kind, { username, artist, name }) {
@@ -145,10 +151,10 @@ async function playsEmbed(kind, username, given) {
     const item = await resolveItem(kind, username, given);
     if (item.error) return item;
 
-    const periods = kind === 'track' ? ['7day', '1day'] : ['7day'];
     const [info, weekPlays, dayPlays] = await Promise.all([
         itemInfo(kind, { username, ...item }),
-        ...periods.map((period) => playsInPeriod(kind, { username, ...item, period })),
+        playsInPeriod(kind, { username, ...item, period: '7day' }),
+        kind === 'track' ? trackPlaysSince(username, item, Date.now() - DAY_MS).catch(() => undefined) : undefined,
     ]);
 
     const footer = [

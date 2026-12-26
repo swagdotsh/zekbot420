@@ -1,4 +1,5 @@
 const { ACTIONS, EMOTES, actionReply, emoteReply } = require('../../roleplay');
+const { fail } = require('../../ui');
 
 const TAKEN = new Set(['kick']);
 const PREFIX_NAMES = { kickrp: 'kick' };
@@ -13,7 +14,7 @@ module.exports = {
 
         if (EMOTES[action]) {
             const result = await emoteReply(action, { user: message.author, member: message.member });
-            return message.reply(result.error ?? result);
+            return message.reply(result.error ? fail(result.error) : result);
         }
         if (!ACTIONS[action]) {
             return message.reply(`Try one of: ${Object.keys(ACTIONS).map((a) => (TAKEN.has(a) ? `${a}rp` : a)).join(', ')}`);
@@ -23,6 +24,6 @@ module.exports = {
         const target = id ? await message.client.users.fetch(id).catch(() => null) : null;
         const targetMember = target && message.guild ? await message.guild.members.fetch(target.id).catch(() => null) : null;
         const result = await actionReply(action, { user: message.author, member: message.member, target, targetMember, botId: message.client.user.id });
-        return message.reply(result.error ?? { ...result, allowedMentions: { ...result.allowedMentions, repliedUser: false } });
+        return message.reply(result.error ? fail(result.error) : { ...result, allowedMentions: { ...result.allowedMentions, repliedUser: false } });
     },
 };

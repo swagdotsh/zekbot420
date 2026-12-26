@@ -5,7 +5,7 @@ const { ok, fail } = require('../../ui');
 const ACTION_CHOICES = Object.entries(KINDS).map(([value, { label }]) => ({ name: label, value }));
 const actionOption = (opt) => opt.setName('action').setDescription('Which punishment').setRequired(true).addChoices(...ACTION_CHOICES);
 const reply = (interaction, payload) => interaction.reply({ ...(typeof payload === 'string' ? { content: payload } : payload), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-const placeholderHelp = Object.entries(PLACEHOLDERS).map(([key, text]) => `\`${key}\` ${text}`).join(' · ');
+const placeholderHelp = Object.entries(PLACEHOLDERS).map(([key, text]) => `\`${key}\` ${text}`).join('\n');
 
 module.exports = {
     data: new SlashCommandBuilder()

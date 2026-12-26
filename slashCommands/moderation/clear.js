@@ -5,6 +5,8 @@ const {
     MessageFlags
 } = require('discord.js');
 const { logClearMessages } = require('../../log');
+const { clearedText, transcript } = require('../../features/clear');
+const { fail } = require('../../ui');
 
 module.exports = {
     cooldown: 3,
@@ -26,38 +28,18 @@ module.exports = {
     async execute(interaction) {
         const amount = interaction.options.getInteger('amount');
 
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
         try {
             const messages = await interaction.channel.messages.fetch({ limit: amount });
+            const deleted = await interaction.channel.bulkDelete(messages, true);
+            const cleared = messages.filter((msg) => deleted.has(msg.id));
 
-            const messagesContent = messages
-                .map((msg) => `[${msg.author.tag}] (${msg.createdAt}): ${msg.content}`)
-                .join('\n');
-
-            await interaction.channel.bulkDelete(messages, true);
-
-            await logClearMessages(
-                interaction.client,
-                interaction,
-                interaction.user,
-                amount,
-                messagesContent
-            );
-
-            const reply = await interaction.reply({
-                content: `Cleared ${messages.size} messages.`,
-                fetchReply: true
-            });
-
-            setTimeout(() => {
-                reply.delete().catch(() => {});
-            }, 5000);
+            await interaction.editReply(clearedText(cleared.size, messages.size));
+            if (cleared.size) await logClearMessages(interaction.client, interaction, interaction.user, cleared.size, transcript(cleared));
         } catch (err) {
             console.error(err);
-
-            return interaction.reply({
-                content: 'Failed to clear messages.',
-                flags: MessageFlags.Ephemeral
-            });
+            return interaction.editReply(fail('Failed to clear messages.'));
         }
     }
 };

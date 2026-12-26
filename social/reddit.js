@@ -99,13 +99,13 @@ async function subreddit(input, { nsfwAllowed = false } = {}) {
         .setDescription(clip(data.public_description?.trim() || data.title, 500) || '*No description*')
         .addFields(
             { name: 'Members', value: COMPACT.format(data.subscribers ?? 0), inline: true },
-            { name: 'Online', value: data.active_user_count != null ? COMPACT.format(data.active_user_count) : '-', inline: true },
+            { name: 'Online', value: data.active_user_count != null ? COMPACT.format(data.active_user_count) : '—', inline: true },
             { name: 'Created', value: ts(data.created_utc), inline: true },
         );
     if (posts.length) {
         embed.addFields({
             name: 'Hot right now',
-            value: posts.map((p) => `[${clip(p.title, 90).replace(/[[\]]/g, '')}](https://www.reddit.com${p.permalink}) · ⬆️ ${COMPACT.format(p.score)} · 💬 ${COMPACT.format(p.num_comments)}`).join('\n').slice(0, 1024),
+            value: posts.map((p) => `[${clip(p.title, 90).replace(/[[\]]/g, '')}](https://www.reddit.com${p.permalink}) - ⬆️ ${COMPACT.format(p.score)} - 💬 ${COMPACT.format(p.num_comments)}`).join('\n').slice(0, 1024),
         });
     }
     if (data.banner_background_image || data.banner_img) embed.setImage(clean(data.banner_background_image) || clean(data.banner_img));

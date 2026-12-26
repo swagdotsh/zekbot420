@@ -1,3 +1,5 @@
+const { fail } = require('../../ui');
+
 module.exports = {
     name: 'banner',
     aliases: ['bn'],
@@ -9,7 +11,7 @@ module.exports = {
         const banner = user.bannerURL({ extension: 'png', size: 4096 });
 
         if (!banner) {
-            return message.reply('This user does not have a banner.');
+            return message.reply(fail('This user does not have a banner.'));
         }
 
         return message.reply(banner);

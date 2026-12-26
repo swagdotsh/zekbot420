@@ -7,6 +7,7 @@ const { getMessageConfig, updateMessageConfig } = require('../../welcomeStore');
 const colorRoles = require('../../colorRoles');
 const { store: streakStore } = require('../../streaks');
 const { store: downloadStore } = require('../../downloads');
+const remix = require('../../remix');
 const { ok, fail } = require('../../ui');
 const reactionMute = require('../../features/reactionMute');
 
@@ -70,6 +71,12 @@ module.exports = defineGroup({
             await interaction.deferReply({ flags: MessageFlags.Ephemeral });
             const result = await reactionMute.teardown({ guild: interaction.guild, moderator: interaction.user });
             return interaction.editReply(result.error ? fail(result.error) : ok('Reaction mute is off. Set it up again with `/setup reactionmute`.'));
+        }),
+        simple('remix', 'Stop learning from messages and forget everything learned so far', PermissionFlagsBits.ManageGuild, async (interaction) => {
+            const current = await remix.store.get(interaction.guild.id);
+            if (!current.enabled) return interaction.reply({ content: fail('Remix is already off.'), flags: MessageFlags.Ephemeral });
+            await remix.configure(interaction.guild, { enabled: false });
+            return interaction.reply({ content: ok('Remix is off, and I forgot every message I learned here.'), flags: MessageFlags.Ephemeral });
         }),
         simple('socialembeds', 'Stop replying to X, Instagram, TikTok and sandbox links', PermissionFlagsBits.ManageGuild, async (interaction) => {
             const current = await getSocialConfig(interaction.guild.id);

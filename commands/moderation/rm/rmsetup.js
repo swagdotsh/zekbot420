@@ -1,6 +1,7 @@
 const { PermissionFlagsBits } = require('discord.js');
 const { currentPrefix } = require('../../../prefix');
 const { existingSetup, setup } = require('../../../features/reactionMute');
+const { fail } = require('../../../ui');
 
 module.exports = {
     name: 'rmsetup',
@@ -16,6 +17,6 @@ module.exports = {
         }
 
         const result = await setup({ guild: message.guild, moderator: message.author });
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };

@@ -42,7 +42,10 @@ const SNOWFLAKE = /^\d{17,20}$/;
 function validateField(field, value) {
     if (value === null || value === undefined || value === '') {
         if (field.required) throw new SettingsError(`${field.label} is required.`, field.key);
-        return field.type === 'boolean' ? Boolean(field.default) : null;
+        if (field.type === 'boolean') return Boolean(field.default);
+        if (['number', 'enum'].includes(field.type)) return field.default ?? null;
+        if (['roles', 'channels', 'list'].includes(field.type)) return [];
+        return null;
     }
 
     switch (field.type) {
@@ -107,6 +110,7 @@ function validateField(field, value) {
         case 'text': {
             const text = String(value);
             const trimmed = field.type === 'string' ? text.trim() : text;
+            if (!trimmed.trim()) return validateField(field, null);
             if (field.minLength && trimmed.length < field.minLength) throw new SettingsError(`${field.label} must be at least ${field.minLength} characters.`, field.key);
             if (field.maxLength && trimmed.length > field.maxLength) throw new SettingsError(`${field.label} can be at most ${field.maxLength} characters.`, field.key);
             if (field.pattern && !field.pattern.test(trimmed)) throw new SettingsError(field.patternMessage ?? `${field.label} isn't valid.`, field.key);
@@ -149,14 +153,29 @@ async function getAllValues(guildId) {
     return out;
 }
 
-function checkInGuild(guild, field, value) {
+const ID_CACHES = { role: 'roles', roles: 'roles', channel: 'channels', channels: 'channels' };
+
+function savedIds(field, value) {
+    if (value === null || value === undefined) return new Set();
+    if (field.type === 'list') return new Set(value.flatMap((item) => field.fields.flatMap((sub) => [...savedIds(sub, item[sub.key])])));
+    return new Set(ID_CACHES[field.type] ? [value].flat() : []);
+}
+
+function dropDeleted(guild, field, value, saved) {
+    const gone = (type, id) => id && saved.has(id) && !guild[ID_CACHES[type]].cache.has(id);
+    if (['roles', 'channels'].includes(field.type)) return value.filter((id) => !gone(field.type, id));
+    if (field.type === 'list') return value.filter((item) => !field.fields.some((sub) => ID_CACHES[sub.type] && gone(sub.type, item[sub.key])));
+    return value;
+}
+
+function checkInGuild(guild, field, value, { saved = new Set(), member = null } = {}) {
     if (!guild || value === null) return;
     if (field.type === 'list') {
-        for (const item of value) for (const sub of field.fields) checkInGuild(guild, sub, item[sub.key]);
+        for (const item of value) for (const sub of field.fields) checkInGuild(guild, sub, item[sub.key], { saved, member });
         return;
     }
     const me = guild.members.me;
-    const list = Array.isArray(value) ? value : [value];
+    const list = [value].flat().filter((id) => !saved.has(id));
 
     if (field.type === 'channel' || field.type === 'channels') {
         const types = field.channelTypes ?? TEXT_CHANNEL_TYPES;
@@ -178,6 +197,9 @@ function checkInGuild(guild, field, value) {
             if (!field.assignable) continue;
             if (role.managed) throw new SettingsError(`${field.label}: @${role.name} is managed by Discord or an integration.`, field.key);
             if (role.position >= me.roles.highest.position) throw new SettingsError(`${field.label}: @${role.name} is above my highest role.`, field.key);
+            if (member && member.id !== guild.ownerId && role.position >= member.roles.highest.position) {
+                throw new SettingsError(`${field.label}: @${role.name} is higher than or equal to your highest role.`, field.key);
+            }
             if (DANGEROUS_PERMISSIONS.some((perm) => role.permissions.has(perm))) {
                 throw new SettingsError(`${field.label}: @${role.name} has moderator permissions, so I won't hand it out.`, field.key);
             }
@@ -188,22 +210,27 @@ function checkInGuild(guild, field, value) {
 async function updateSection(guildId, id, patch, actor = {}) {
     const section = getSection(id);
     const guild = botClient?.guilds.cache.get(guildId) ?? null;
-    const context = { guildId, guild, client: botClient, actor };
+    const before = await getSectionValues(guildId, id);
+    if (!Object.keys(patch).length) return before;
+    const member = guild && actor.id
+        ? guild.members.cache.get(actor.id) ?? await guild.members.fetch(actor.id).catch(() => null)
+        : null;
+    const context = { guildId, guild, client: botClient, actor, before };
     const clean = {};
     for (const [key, value] of Object.entries(patch)) {
         const field = section.fields.find((f) => f.key === key);
         if (!field) throw new SettingsError(`Unknown setting "${key}".`, key);
         if (field.readOnly) throw new SettingsError(`${field.label} can't be changed here.`, key);
         clean[key] = validateField(field, value);
-        checkInGuild(guild, field, clean[key]);
+        const saved = savedIds(field, before[key]);
+        if (guild) clean[key] = dropDeleted(guild, field, clean[key], saved);
+        checkInGuild(guild, field, clean[key], { saved, member });
         if (field.validate) {
             const problem = await field.validate(clean[key], context);
             if (problem) throw new SettingsError(problem, key);
         }
     }
 
-    const before = await getSectionValues(guildId, id);
-    context.before = before;
     context.changes = clean;
     if (section.validate) {
         const problem = await section.validate({ ...before, ...clean }, context);
@@ -224,7 +251,8 @@ function canAccess(member, sectionOrId) {
     const section = typeof sectionOrId === 'string' ? getSection(sectionOrId) : sectionOrId;
     if (!member) return false;
     if (member.id === member.guild.ownerId) return true;
-    return member.permissions.has(PermissionFlagsBits[section.permission] ?? PermissionFlagsBits.ManageGuild);
+    return [section.permission, ...(section.alsoNeeds ?? [])]
+        .every((name) => member.permissions.has(PermissionFlagsBits[name] ?? PermissionFlagsBits.ManageGuild));
 }
 
 function sectionIds() {

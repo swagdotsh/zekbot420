@@ -6,6 +6,7 @@ const {
     EmbedBuilder,
     MessageFlags
 } = require('discord.js');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new ContextMenuCommandBuilder()
@@ -24,7 +25,7 @@ module.exports = {
 
             if (!text) {
                 return interaction.reply({
-                    content: 'That message has no text to translate.',
+                    content: fail('That message has no text to translate.'),
                     flags: MessageFlags.Ephemeral
                 });
             }
@@ -60,7 +61,7 @@ module.exports = {
                 console.error('Translation execution error:', err);
 
                 return interaction.editReply({
-                    content: 'Translation failed. The service may be down or the language could not be detected.'
+                    content: fail('Translation failed. The service may be down or the language could not be detected.')
                 });
             }
         } catch (outerErr) {
@@ -69,7 +70,7 @@ module.exports = {
             // Try to reply if interaction hasn't been replied to
             if (!interaction.replied && !interaction.deferred) {
                 return interaction.reply({
-                    content: 'An error occurred while processing your request.',
+                    content: fail('An error occurred while processing your request.'),
                     flags: MessageFlags.Ephemeral
                 });
             }

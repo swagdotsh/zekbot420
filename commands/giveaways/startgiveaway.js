@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { startGiveaway } = require('../../features/giveaways');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'startgiveaway',
@@ -15,7 +16,7 @@ module.exports = {
         if (args.length < 4 || !['dm:yes', 'dm:no'].includes(dmArg)) return message.reply(usage);
 
         const channel = message.mentions.channels.find((c) => c.guildId === message.guild.id);
-        if (!channel) return message.reply('Please mention a valid channel.');
+        if (!channel) return message.reply(fail('Please mention a valid channel.'));
 
         const result = await startGiveaway({
             guild: message.guild,
@@ -25,6 +26,6 @@ module.exports = {
             durationText: args[0],
             dmWinner: dmArg === 'dm:yes',
         });
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };

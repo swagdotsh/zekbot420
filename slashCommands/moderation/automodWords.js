@@ -16,6 +16,7 @@ const automodSpam = require('./_automodSpam');
 const automodLinks = require('./_automodLinks');
 const { parseKeywords, getKeywordValidationError } = require('./_automodUtils');
 const { readModlogConfig } = require('../../features/modlogConfig');
+const { ok, fail } = require('../../ui');
 
 const RULE_NAME = 'zekbot420 AutoMod Keywords';
 const LEGACY_TIMEOUT_RULE_NAME = 'zekbot420 AutoMod Keyword Timeout';
@@ -120,12 +121,12 @@ module.exports = {
 
         const keywords = parseKeywords(submission.fields.getTextInputValue(WORDS_INPUT_ID));
         const keywordError = getKeywordValidationError(keywords);
-        if (keywordError) return submission.reply({ content: keywordError, flags: MessageFlags.Ephemeral });
+        if (keywordError) return submission.reply({ content: fail(keywordError), flags: MessageFlags.Ephemeral });
 
         const timeoutMinutes = Number(submission.fields.getTextInputValue(TIMEOUT_INPUT_ID).trim());
         if (!Number.isInteger(timeoutMinutes) || timeoutMinutes < 1 || timeoutMinutes > MAX_TIMEOUT_MINUTES) {
             return submission.reply({
-                content: `Enter a whole number of minutes from 1 to ${MAX_TIMEOUT_MINUTES.toLocaleString()}.`,
+                content: fail(`Enter a whole number of minutes from 1 to ${MAX_TIMEOUT_MINUTES.toLocaleString()}.`),
                 flags: MessageFlags.Ephemeral,
             });
         }
@@ -133,7 +134,7 @@ module.exports = {
         const alertModsAnswer = submission.fields.getTextInputValue(ALERT_MODS_INPUT_ID).trim().toLowerCase();
         if (!['yes', 'no'].includes(alertModsAnswer)) {
             return submission.reply({
-                content: 'For mod alerts, enter exactly `yes` or `no`.',
+                content: fail('For mod alerts, enter exactly `yes` or `no`.'),
                 flags: MessageFlags.Ephemeral,
             });
         }
@@ -147,7 +148,7 @@ module.exports = {
 
             if (!modlogChannel?.isTextBased?.() || modlogChannel.isDMBased?.()) {
                 return submission.reply({
-                    content: 'Mod alerts need a valid modlog channel. Set one first with `,modlog #channel`, then run this command again.',
+                    content: fail('Mod alerts need a valid modlog channel. Set one first with `/setup modlog`, then run this command again.'),
                     flags: MessageFlags.Ephemeral,
                 });
             }
@@ -207,7 +208,7 @@ module.exports = {
                 : ' Mod alerts are disabled.';
 
             return submission.editReply(
-                `AutoMod will block matching messages and timeout members for ${timeoutMinutes} minute${timeoutMinutes === 1 ? '' : 's'} (${keywords.length} word${keywords.length === 1 ? '' : 's'} or phrase${keywords.length === 1 ? '' : 's'}).${alertMessage}`
+                ok(`AutoMod will block matching messages and time members out for ${timeoutMinutes} minute${timeoutMinutes === 1 ? '' : 's'} (${keywords.length} word${keywords.length === 1 ? '' : 's'} or phrase${keywords.length === 1 ? '' : 's'}).${alertMessage}`)
             );
         } catch (error) {
             console.error('Failed to update AutoMod keyword rule:', error);

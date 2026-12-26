@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
-const { getConfig, setConfig } = require('../../leveling');
+const { XP_LIMITS, getConfig, setConfig } = require('../../leveling');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'levelsetup',
@@ -31,20 +32,20 @@ module.exports = {
         if (!channelMention || !xpRange || !lbFlag) {
             return message.reply(
                 `Usage: \`${currentPrefix()}levelsetup --channel #channel --xp 10-30 --lb yes/no\`\n` +
-                'XP range must be between 5 and 45 (e.g. `10-30`, `5-20`)'
+                `XP range must be between ${XP_LIMITS.min} and ${XP_LIMITS.max} (e.g. \`10-30\`, \`5-20\`)`
             );
         }
 
         const channelId = channelMention.replace(/[<#>]/g, '');
         const channel = message.guild.channels.cache.get(channelId);
-        if (!channel) return message.reply('Invalid channel.');
+        if (!channel) return message.reply(fail('Invalid channel.'));
 
         const [minStr, maxStr] = xpRange.split('-');
         const xpMin = parseInt(minStr);
         const xpMax = parseInt(maxStr);
 
-        if (isNaN(xpMin) || isNaN(xpMax) || xpMin < 5 || xpMax > 45 || xpMin >= xpMax) {
-            return message.reply('Invalid XP range. Min must be ≥ 5, max must be ≤ 45, and min must be less than max.');
+        if (isNaN(xpMin) || isNaN(xpMax) || xpMin < XP_LIMITS.min || xpMax > XP_LIMITS.max || xpMin >= xpMax) {
+            return message.reply(fail(`Invalid XP range. Min must be ≥ ${XP_LIMITS.min}, max must be ≤ ${XP_LIMITS.max}, and min must be less than max.`));
         }
 
         const lbEnabled = lbFlag.toLowerCase() === 'yes';
@@ -70,7 +71,7 @@ module.exports = {
             });
         } catch (err) {
             console.error(err);
-            await message.reply('Something went wrong saving the config.');
+            await message.reply(fail('Something went wrong saving the config.'));
         }
     }
 };

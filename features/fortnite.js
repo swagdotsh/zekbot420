@@ -1,5 +1,6 @@
 const axios = require('axios');
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } = require('discord.js');
+const { fail } = require('../ui');
 
 const PAGE_SIZE = 10;
 const SECTIONS = ['featured', 'daily'];
@@ -42,12 +43,12 @@ async function sendItemShop({ section = 'featured', ownerId, send }) {
         shop = res.data.data;
     } catch (err) {
         console.error(err.response?.data || err.message);
-        return send('Failed to fetch the item shop. Try again later.');
+        return send(fail('Failed to fetch the item shop. Try again later.'));
     }
 
     const shopDate = new Date(shop.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     const items = (section === 'daily' ? shop.daily : shop.featured) || [];
-    if (!items.length) return send('No items found for that section.');
+    if (!items.length) return send(fail('No items found for that section.'));
 
     let page = 0;
     const totalPages = Math.ceil(items.length / PAGE_SIZE);
@@ -55,12 +56,16 @@ async function sendItemShop({ section = 'featured', ownerId, send }) {
     const reply = await send(view());
     if (totalPages <= 1) return reply;
 
-    const collector = reply.createMessageComponentCollector({ filter: (i) => i.user.id === ownerId, time: 60_000 });
+    const collector = reply.createMessageComponentCollector({ time: 60_000 });
     collector.on('collect', async (i) => {
-        if (i.customId === 'close') return collector.stop('closed');
+        if (i.user.id !== ownerId) return i.reply({ content: fail('Only the person who ran this command can use these buttons.'), flags: MessageFlags.Ephemeral }).catch(() => {});
+        if (i.customId === 'close') {
+            await i.update({ components: [] }).catch(() => {});
+            return collector.stop('closed');
+        }
         if (i.customId === 'prev') page = Math.max(page - 1, 0);
         if (i.customId === 'next') page = Math.min(page + 1, totalPages - 1);
-        await i.update(view());
+        await i.update(view()).catch(() => {});
     });
     collector.on('end', () => reply.edit({ components: [] }).catch(() => {}));
     return reply;
@@ -80,14 +85,14 @@ async function fnStatsReply(name, accountType = 'epic', timeWindow = 'lifetime')
         });
         const { account, battlePass, stats } = res.data.data;
         const overall = stats?.all?.overall;
-        if (!overall) return `No stats found for **${name}**.`;
+        if (!overall) return fail(`No stats found for **${name}**.`);
 
         const window = timeWindow.charAt(0).toUpperCase() + timeWindow.slice(1);
         return {
             embeds: [new EmbedBuilder()
                 .setColor('#8b5cf6')
                 .setTitle(`📊 ${account.name}'s Fortnite Stats`)
-                .setDescription(`**Platform:** ${accountType.toUpperCase()} • **Window:** ${window} • **Battle Pass Level:** ${battlePass.level}`)
+                .setDescription(`**Platform:** ${accountType.toUpperCase()} • **Window:** ${window} • **Battle Pass Level:** ${battlePass?.level ?? 'N/A'}`)
                 .addFields(
                     { name: '🏆 Wins', value: localeOr(overall.wins), inline: true },
                     { name: '💀 Kills', value: localeOr(overall.kills), inline: true },
@@ -101,10 +106,10 @@ async function fnStatsReply(name, accountType = 'epic', timeWindow = 'lifetime')
         };
     } catch (err) {
         const status = err.response?.status;
-        if (status === 404) return `Player **${name}** not found.`;
-        if (status === 403) return 'Stats are private for this account.';
+        if (status === 404) return fail(`Player **${name}** not found.`);
+        if (status === 403) return fail('Stats are private for this account.');
         console.error(err.response?.data || err.message);
-        return 'Failed to fetch stats. Try again later.';
+        return fail('Failed to fetch stats. Try again later.');
     }
 }
 

@@ -5,14 +5,14 @@ const { respond } = require('../../../ui');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('createchannel')
-        .setDescription('Quickly create a text channel.')
+        .setDescription('Quickly create a text channel')
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(0)
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
-        .addStringOption((option) => option.setName('name').setDescription('The name of the channel to create.').setRequired(true))
+        .addStringOption((option) => option.setName('name').setDescription('The name of the channel to create').setRequired(true))
         .addChannelOption((option) => option
             .setName('category')
-            .setDescription('The category where the channel should be created.')
+            .setDescription('The category where the channel should be created')
             .addChannelTypes(ChannelType.GuildCategory)
             .setRequired(false))
         .addRoleOption((option) => option

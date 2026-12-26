@@ -3,6 +3,7 @@ const axios = require('axios');
 const { EmbedBuilder } = require('discord.js');
 
 const { linkedUsername } = require('../../features/lastfm');
+const { fail } = require('../../ui');
 const LASTFM_URL = 'https://ws.audioscrobbler.com/2.0/';
 const LASTFM_PLACEHOLDER_IMAGE = '2a96cbd8b46e442fc41c2b86b821562f.png';
 
@@ -41,7 +42,7 @@ function profileImage(user) {
 
 function formatPlays(value) {
     const plays = Number(value ?? 0);
-    return Number.isFinite(plays) ? `${plays.toLocaleString()} plays` : '— plays';
+    return Number.isFinite(plays) ? `${plays.toLocaleString()} play${plays === 1 ? '' : 's'}` : '— plays';
 }
 
 function formatArtists(artists) {
@@ -99,13 +100,13 @@ module.exports = {
 
     async execute(message) {
         if (!process.env.LASTFM_API_KEY) {
-            return message.reply('Missing `LASTFM_API_KEY` in the bot environment.');
+            return message.reply(fail('Missing `LASTFM_API_KEY` in the bot environment.'));
         }
 
         const username = await linkedUsername(message.author.id);
 
         if (!username) {
-            return message.reply(`Link your last.fm account first with \`${currentPrefix()}fm connect\`.`);
+            return message.reply(fail(`Link your last.fm account first with \`${currentPrefix()}fm connect\`.`));
         }
 
         try {
@@ -150,7 +151,7 @@ module.exports = {
             return message.reply({ embeds: [embed] });
         } catch (error) {
             console.error('last.fm profile error:', error.response?.data || error.message);
-            return message.reply('Couldn’t load that last.fm profile right now. Please try again in a moment.');
+            return message.reply(fail('Couldn\'t load that last.fm profile right now. Please try again in a moment.'));
         }
     },
 };

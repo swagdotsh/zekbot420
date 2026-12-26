@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { LANGUAGES, detectLanguage, translateText } = require('../../libretranslate');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'translate',
@@ -32,7 +33,9 @@ module.exports = {
             return message.reply(`Usage: \`${currentPrefix()}translate\` (reply) • \`${currentPrefix()}translate [lang]\` (reply) • \`${currentPrefix()}translate [lang] [text]\` • \`${currentPrefix()}translate [source] [dest] [text]\``);
         }
 
-        if (!text) return message.reply('No text to translate.');
+        if (!text) return message.reply(fail('No text to translate.'));
+
+        if (!LANGUAGES.has(target)) return message.reply(fail(`Invalid target language code: \`${target}\`.`));
 
         try {
             if (source === 'auto') source = await detectLanguage(text);
@@ -43,14 +46,14 @@ module.exports = {
                     color: 0x5865f2,
                     author: { name: '🌐 Translation' },
                     fields: [
-                        { name: `Original (${source})`, value: text },
-                        { name: `Translated (${target})`, value: translated }
+                        { name: `Original (${source})`, value: text.slice(0, 1024) },
+                        { name: `Translated (${target})`, value: translated.slice(0, 1024) }
                     ]
                 }]
             });
         } catch (err) {
             console.error(err);
-            await message.reply('Translation failed. The language code might be invalid or the service is down.');
+            await message.reply(fail('Translation failed. The language code might be invalid or the service is down.'));
         }
     }
 };

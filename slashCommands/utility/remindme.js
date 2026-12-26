@@ -4,6 +4,7 @@ const {
     MessageFlags
 } = require('discord.js');
 const { parseWhen, createReminder, formatDue } = require('../../reminders');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -30,7 +31,7 @@ module.exports = {
 
     async execute(interaction) {
         const when = parseWhen(interaction.options.getString('date', true));
-        if (when.error) return interaction.reply({ content: when.error, flags: MessageFlags.Ephemeral });
+        if (when.error) return interaction.reply({ content: fail(when.error), flags: MessageFlags.Ephemeral });
 
         const result = await createReminder({
             userId: interaction.user.id,
@@ -40,7 +41,7 @@ module.exports = {
             reason: interaction.options.getString('reason'),
             dueAt: when.dueAt,
         });
-        if (result.error) return interaction.reply({ content: result.error, flags: MessageFlags.Ephemeral });
+        if (result.error) return interaction.reply({ content: fail(result.error), flags: MessageFlags.Ephemeral });
 
         return interaction.reply({
             content: `⏰ I'll remind you ${formatDue(result.dueAt)}. I'll DM you.`,

@@ -5,19 +5,19 @@ const { respond } = require('../../ui');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('react')
-        .setDescription('Add a reaction to a message.')
+        .setDescription('Add a reaction to a message')
         .setDMPermission(false)
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
         .addStringOption(option =>
             option
                 .setName('emoji')
-                .setDescription('The emoji to react with.')
+                .setDescription('The emoji to react with')
                 .setRequired(true)
         )
         .addStringOption(option =>
             option
                 .setName('message_id')
-                .setDescription('The ID of the message to react to.')
+                .setDescription('The ID of the message to react to')
                 .setRequired(true)
         ),
 

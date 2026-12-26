@@ -1,5 +1,6 @@
 const { PermissionFlagsBits } = require('discord.js');
 const { statusReply, setEnabled } = require('../../../features/stickyRoles');
+const { fail } = require('../../../ui');
 
 module.exports = {
     name: 'stickyroles',
@@ -13,6 +14,6 @@ module.exports = {
         const result = action === 'on' || action === 'off'
             ? await setEnabled(message.guild.id, action === 'on')
             : await statusReply(message.guild.id);
-        return message.reply(result.error ?? result);
+        return message.reply(result.error ? fail(result.error) : result);
     },
 };

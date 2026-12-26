@@ -17,7 +17,9 @@ function getLocalDateParts(offsetMinutes) {
 }
 
 function isBirthdayToday(birthday, localDate) {
-    return birthday.month === localDate.month && birthday.day === localDate.day;
+    const leapYear = new Date(localDate.year, 1, 29).getMonth() === 1;
+    const day = birthday.month === 2 && birthday.day === 29 && !leapYear ? 28 : birthday.day;
+    return birthday.month === localDate.month && day === localDate.day;
 }
 
 function getAgeText(birthday, localDate) {

@@ -2,7 +2,7 @@ const { defineGroup } = require('../../commandGroup');
 
 module.exports = defineGroup({
     name: 'snipe',
-    description: 'See recently deleted messages and removed reactions',
+    description: 'See recently deleted messages and recent reactions',
     children: [
         { name: 'message', module: require('../utility/snipe') },
         { name: 'reaction', module: require('../utility/rs') },

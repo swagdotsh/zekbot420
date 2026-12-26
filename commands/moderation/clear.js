@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
 const { PermissionFlagsBits } = require('discord.js');
 const { logClearMessages } = require('../../log');
+const { clearedText, transcript } = require('../../features/clear');
+const { fail } = require('../../ui');
 
 module.exports = {
   name: 'clear',
@@ -13,26 +13,24 @@ module.exports = {
     }
 
     if (!args[0] || isNaN(args[0])) {
-      return message.reply('Please specify the number of messages to clear.');
+      return message.reply(fail('Please specify the number of messages to clear.'));
     }
 
     const amount = parseInt(args[0]);
 
     if (amount <= 0 || amount > 100) {
-      return message.reply('You can clear between 1 and 100 messages at a time.');
+      return message.reply(fail('You can clear between 1 and 100 messages at a time.'));
     }
 
     await message.delete().catch(() => {});
 
     const messages = await message.channel.messages.fetch({ limit: amount });
 
-    const messagesContent = messages.map(msg => `[${msg.author.tag}] (${msg.createdAt}): ${msg.content}`).join('\n');
-
-    await message.channel.bulkDelete(messages, true);
-
-    await logClearMessages(message.client, message, message.author, amount, messagesContent);
-
-    const confirmation = await message.channel.send(`✅ Cleared ${amount} messages.`);
+    const deleted = await message.channel.bulkDelete(messages, true);
+    const cleared = messages.filter(msg => deleted.has(msg.id));
+    const confirmation = await message.channel.send(clearedText(cleared.size, messages.size));
     setTimeout(() => confirmation.delete().catch(() => {}), 5000);
+
+    if (cleared.size) await logClearMessages(message.client, message, message.author, cleared.size, transcript(cleared));
   }
 };

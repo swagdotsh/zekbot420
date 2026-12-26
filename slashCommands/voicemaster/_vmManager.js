@@ -20,7 +20,7 @@ async function setupVoiceMaster(interaction) {
     );
 
     return interaction.reply({
-        content: result.error ?? ok(`VoiceMaster is set up. Members can join ${result.joinChannel} to create a temporary VC.`),
+        content: result.error ? fail(result.error) : ok(`VoiceMaster is set up. Members can join ${result.joinChannel} to create a temporary VC.`),
         flags: MessageFlags.Ephemeral,
     });
 }

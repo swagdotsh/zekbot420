@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { findActiveGiveaway, endGiveawayEarly } = require('../../features/giveaways');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'endgiveaway',
@@ -13,7 +14,7 @@ module.exports = {
         if (!id) return message.reply(`Usage: \`${currentPrefix()}endgiveaway <giveaway ID>\``);
 
         const found = await findActiveGiveaway(message.guild.id, id);
-        if (found.error) return message.reply(found.error);
+        if (found.error) return message.reply(fail(found.error));
         return message.reply(await endGiveawayEarly(message.client, found.giveaway));
     },
 };

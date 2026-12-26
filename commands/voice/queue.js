@@ -1,4 +1,5 @@
 const { EmbedBuilder } = require('discord.js');
+const { fail } = require('../../ui');
 
 function getTrackName(track) {
     if (!track) return 'Unknown track';
@@ -29,8 +30,17 @@ function buildQueueEmbed(session) {
             const name = getTrackName(item);
             const extra = getTrackExtra(item);
             const by = item?.requestedBy || 'Unknown';
-            return `**${idx + 1}.** ${name}${extra} — requested by ${by}`;
+            return `**${idx + 1}.** ${name}${extra} - requested by ${by}`;
         });
+
+        const shown = [];
+        let length = 0;
+        for (const line of lines) {
+            const clipped = line.length > 300 ? `${line.slice(0, 299)}…` : line;
+            if (length + clipped.length + 1 > 1024) break;
+            shown.push(clipped);
+            length += clipped.length + 1;
+        }
 
         const embed = new EmbedBuilder()
             .setColor(0x3a7ebf)
@@ -39,12 +49,12 @@ function buildQueueEmbed(session) {
                 {
                     name: 'Now Playing',
                     value: current
-                        ? `**${getTrackName(current)}**${getTrackExtra(current)}\nRequested by: ${current.requestedBy || 'Unknown'}`
+                        ? `**${getTrackName(current).slice(0, 700)}**${getTrackExtra(current)}\nRequested by: ${current.requestedBy || 'Unknown'}`
                         : 'Nothing'
                 },
                 {
                     name: "Up Next ("+upcoming.length+")",
-                    value: lines.length ? lines.join('\n') : 'No queued tracks'
+                    value: shown.length ? shown.join('\n') : 'No queued tracks'
                 },
                 {
                     name: 'Loop',
@@ -52,7 +62,7 @@ function buildQueueEmbed(session) {
                     inline: true
                 }
             )
-            .setFooter({ text: upcoming.length > 10 ? `Showing first 10 of ${upcoming.length}` : `Total queued: ${upcoming.length}` })
+            .setFooter({ text: upcoming.length > shown.length ? `Showing first ${shown.length} of ${upcoming.length}` : `Total queued: ${upcoming.length}` })
             .setTimestamp();
 
         if (current?.thumbnail) {
@@ -68,10 +78,10 @@ module.exports = {
     buildQueueEmbed,
     async execute(message) {
         const session = message.client.voiceSessions?.get(message.guild.id);
-        if (!session || session.mode === 'tts') return message.reply('There is no active queue right now.');
+        if (!session || session.mode === 'tts') return message.reply(fail('There is no active queue right now.'));
 
         if (!session.current && !session.queue?.length) {
-            return message.reply('Queue is empty.');
+            return message.reply(fail('Queue is empty.'));
         }
 
         return message.reply({ embeds: [buildQueueEmbed(session)] });

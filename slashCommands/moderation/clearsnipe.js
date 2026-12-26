@@ -5,6 +5,7 @@ const {
     MessageFlags
 } = require('discord.js');
 const { logSnipeClear } = require('../../log');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -20,7 +21,7 @@ module.exports = {
 
         if (!snipeData) {
             return interaction.reply({
-                content: 'No snipe data to clear in this channel.',
+                content: fail('No snipe data to clear in this channel.'),
                 flags: MessageFlags.Ephemeral
             });
         }

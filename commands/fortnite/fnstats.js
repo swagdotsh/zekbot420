@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { ACCOUNT_TYPES, TIME_WINDOWS, fnStatsReply } = require('../../features/fortnite');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'fnstats',
@@ -19,7 +20,7 @@ module.exports = {
         }
 
         const name = nameArgs.join(' ');
-        if (!name) return message.reply('Please provide a username.');
+        if (!name) return message.reply(fail('Please provide a username.'));
         return message.reply(await fnStatsReply(name, accountType, timeWindow));
     },
 };

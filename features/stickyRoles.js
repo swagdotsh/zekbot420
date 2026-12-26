@@ -52,7 +52,7 @@ function removeRole(guildId, role) {
         const sticky = await db.getStickyRoles(guildId);
         if (!sticky.some((r) => r.role_id === role.id)) return { error: `${role} is not a sticky role.` };
         await db.removeStickyRole(guildId, role.id);
-        return embedReply('#ff0000', '✅ Sticky Role Removed', `${role} is no longer a sticky role.`);
+        return embedReply('#00ff88', '✅ Sticky Role Removed', `${role} is no longer a sticky role.`);
     }, 'Something went wrong removing the sticky role. Try again in a moment.');
 }
 
@@ -67,7 +67,7 @@ function setUserRole(member, user, role, adding) {
             return embedReply('#00ff88', '✅ Sticky Role Added to User', `${user} will now keep ${role} if they rejoin.`);
         }
         await db.removeUserStickyRole(member.guild.id, user.id, role.id);
-        return embedReply('#ff0000', '✅ Sticky Role Removed from User', `${user} will no longer keep ${role} if they rejoin.`);
+        return embedReply('#00ff88', '✅ Sticky Role Removed from User', `${user} will no longer keep ${role} if they rejoin.`);
     }, 'Something went wrong updating sticky roles. Try again in a moment.');
 }
 

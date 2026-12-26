@@ -9,6 +9,7 @@ Every slash command added on the `features/new-commands` branch, grouped by feat
 - [Booster perks](#booster-perks)
 - [Reaction roles and color roles](#reaction-roles-and-color-roles)
 - [Community](#community)
+- [Remix](#remix)
 - [Server stats](#server-stats)
 - [Moderation](#moderation)
 - [Tickets](#tickets)
@@ -118,6 +119,20 @@ Set up reaction mute
 
 <sub>Needs Manage Roles - Works in servers</sub>
 
+#### `/setup remix`
+
+Let me learn how this server talks and join in with made-up messages
+
+- `channel` (optional, channel): Where I talk (pick more in the dashboard)
+- `reply_chance` (optional, whole number): Percent of messages there I reply to (default: 10, 0 = none)
+- `every_minutes` (optional, whole number): Also post on my own every this many minutes, 5 or more (0 = never, the default)
+- `reply_back` (optional, true/false): Always answer when someone mentions me or replies to one of my remixes (default: on)
+- `dialogues` (optional, true/false): Sometimes post a short made-up conversation when posting on my own (default: on)
+- `learn_from` (optional, channel): Only learn from this channel (pick more in the dashboard)
+- `learn_everywhere` (optional, true/false): Learn from every channel @everyone can see, except age-restricted ones (the default)
+
+<sub>Needs Manage Server - Works in servers</sub>
+
 #### `/setup socialembeds`
 
 Reply to X, Instagram, TikTok and sandbox links with the post text, photos and videos
@@ -223,6 +238,12 @@ Stop sending moderation logs
 Turn off reaction mute and remove its role or reaction block
 
 <sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/disable remix`
+
+Stop learning from messages and forget everything learned so far
+
+<sub>Needs Manage Server - Works in servers</sub>
 
 #### `/disable socialembeds`
 
@@ -968,6 +989,47 @@ Stop giving out the badge role
 
 <sub>Needs Manage Roles - Works in servers</sub>
 
+## Remix
+
+Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it's set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it's turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot's own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.
+
+### /remix
+
+The bot chatting with made-up messages it learned from this server
+
+#### `/remix status`
+
+See if remix is on, where it talks and what it learns from
+
+<sub>Works in servers</sub>
+
+#### `/remix study`
+
+Learn from messages already sent here (needs Manage Server)
+
+- `channel` (optional, channel): Only read this channel (default: every channel it learns from)
+- `messages` (optional, whole number): How many to learn, up to 5000 (default: 1000)
+
+<sub>Works in servers</sub>
+
+#### `/remix optout`
+
+Stop remix learning from you and forget your messages here
+
+<sub>Works in servers</sub>
+
+#### `/remix optin`
+
+Let remix learn from your messages here again
+
+<sub>Works in servers</sub>
+
+#### `/remix forget`
+
+Forget everything remix learned here (needs Manage Server)
+
+<sub>Works in servers</sub>
+
 ## Server stats
 
 Messages, voice time, reactions, joins and leaves are counted from the moment the bot is updated, so stats fill in over time. Days are in UTC, the last 120 days are kept, bots aren't counted, and AFK channel time doesn't count as voice time.
@@ -1104,7 +1166,7 @@ Remove warnings from a member
 
 #### `/warn list`
 
-View your warnings or another user’s warnings
+View your warnings or another user's warnings
 
 - `user` (optional, user): The user to view warnings for
 
@@ -1198,7 +1260,7 @@ Remove a reaction mute from a member
 
 ### /snipe
 
-See recently deleted messages and removed reactions
+See recently deleted messages and recent reactions
 
 #### `/snipe message`
 
@@ -1210,7 +1272,7 @@ Show a recently deleted message in this channel
 
 #### `/snipe reaction`
 
-View a recently removed reaction
+View the most recent reaction in this channel
 
 <sub>Works in servers</sub>
 
@@ -1226,27 +1288,27 @@ Add or remove the bot's reactions on a message
 
 #### `/react add`
 
-Add a reaction to a message.
+Add a reaction to a message
 
-- `emoji` (required, text): The emoji to react with.
-- `message_id` (required, text): The ID of the message to react to.
+- `emoji` (required, text): The emoji to react with
+- `message_id` (required, text): The ID of the message to react to
 
 <sub>Needs Manage Messages - Works in servers</sub>
 
 #### `/react remove`
 
-Remove one of the bot reactions from a message.
+Remove one of the bot reactions from a message
 
-- `emoji` (required, text): The emoji reaction to remove.
-- `message_id` (required, text): The ID of the message to remove the reaction from.
+- `emoji` (required, text): The emoji reaction to remove
+- `message_id` (required, text): The ID of the message to remove the reaction from
 
 <sub>Needs Manage Messages - Works in servers</sub>
 
 #### `/react clear`
 
-Remove all reactions from a message.
+Remove all reactions from a message
 
-- `message_id` (required, text): The ID of the message to remove all reactions from.
+- `message_id` (required, text): The ID of the message to remove all reactions from
 
 <sub>Needs Manage Messages - Works in servers</sub>
 
@@ -1723,7 +1785,7 @@ Build a last.fm album or artist collage
 
 #### `/fm topartists`
 
-Show a last.fm user’s top artists
+Show a last.fm user's top artists
 
 - `username` (optional, text): last.fm username, optional if linked
 - `period` (optional, text, one of: Week, Month, Year): Time period
@@ -1732,7 +1794,7 @@ Show a last.fm user’s top artists
 
 #### `/fm topalbums`
 
-Show a last.fm user’s top albums
+Show a last.fm user's top albums
 
 - `username` (optional, text): last.fm username, optional if linked
 - `period` (optional, text, one of: Week, Month, Year): Time period
@@ -1741,7 +1803,7 @@ Show a last.fm user’s top albums
 
 #### `/fm toptracks`
 
-Show a last.fm user’s top tracks
+Show a last.fm user's top tracks
 
 - `username` (optional, text): last.fm username, optional if linked
 - `period` (optional, text, one of: Week, Month, Year): Time period
@@ -2235,7 +2297,7 @@ Carries someone
 
 #### `/roleplay lappillow`
 
-lets someone rest on their lap
+Lets someone rest on their lap
 
 - `user` (required, user): Who
 
@@ -2243,7 +2305,7 @@ lets someone rest on their lap
 
 #### `/roleplay kabedon`
 
-pins someone against the wall
+Pins someone against the wall
 
 - `user` (required, user): Who
 
@@ -2347,7 +2409,7 @@ Shoots someone
 
 #### `/roleplay baka`
 
-calls someone a baka
+Calls someone a baka
 
 - `user` (required, user): Who
 
@@ -2521,7 +2583,7 @@ See someone's avatar, banner and profile info
 
 #### `/user avatar`
 
-Show a user’s avatar
+Show a user's avatar
 
 - `user` (optional, user): User to show the avatar for
 
@@ -2529,7 +2591,7 @@ Show a user’s avatar
 
 #### `/user banner`
 
-Show a user’s banner
+Show a user's banner
 
 - `user` (optional, user): User to show the banner for
 
@@ -2545,7 +2607,7 @@ Account age, join date, roles and more about someone
 
 #### `/user serveravatar`
 
-Show a user’s server-specific profile picture
+Show a user's server-specific profile picture
 
 - `user` (optional, user): User to show the server-specific profile picture for
 
@@ -2553,7 +2615,7 @@ Show a user’s server-specific profile picture
 
 #### `/user serverbanner`
 
-Show a user’s server-specific banner
+Show a user's server-specific banner
 
 - `user` (optional, user): User to show the server-specific banner for
 

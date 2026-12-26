@@ -1,14 +1,15 @@
 const { getLeaderboard, getConfig } = require('../../leveling');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'leaderboard',
     aliases: ['lb', 'rankings', 'ranks', 'ranking'],
     async execute(message, args) {
         const config = await getConfig(message.guild.id);
-        if (!config?.lb_enabled) return message.reply('The leaderboard is disabled in this server.');
+        if (!config?.lb_enabled) return message.reply(fail('The leaderboard is disabled in this server.'));
 
         const rows = await getLeaderboard(message.guild.id, 10);
-        if (!rows.length) return message.reply('No one has earned XP yet.');
+        if (!rows.length) return message.reply(fail('No one has earned XP yet.'));
 
         const medals = ['🥇', '🥈', '🥉'];
         const description = rows.map((row, i) => {

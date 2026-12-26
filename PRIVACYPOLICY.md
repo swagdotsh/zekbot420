@@ -1,6 +1,6 @@
 
 # zekbot420 - Privacy Policy  
-**Last updated**: May 7, 2026  
+**Last updated**: December 26, 2026  
   
 ## 1. Overview  
 zekbot420 is an open-source Discord bot that provides music playback, video downloads, utility commands, and optional integrations such as last.fm. 
@@ -32,6 +32,15 @@ If you use any translation related commands, the text you want translated is sen
 
 zekbot420 does not store or collect any data or text used for it's translation functions.
   
+### d) Remix
+Remix is off unless someone with the Manage Server permission turns it on for their server. While it's on, zekbot420 stores the text of new messages in the channels it learns from (and of past ones, if someone with Manage Server runs `/remix study`), along with the message, author and channel IDs, and mixes them into made-up messages for that server only.
+
+- Up to the last 5,000 messages are kept per server. Links and mentions are removed, and messages that look like they contain an email address or phone number are skipped.
+- Deleting a message in Discord while the bot is online removes it here too.
+- Anyone can use `/remix optout` to stop their messages being used and delete the ones already stored in that server.
+- Turning Remix off, or removing the bot from the server, deletes every stored message.
+- Nothing is sent to an outside service or shared with other servers.
+
 ## 3. How We Use Data  
 Collected data is used to:  
 - Execute bot commands  

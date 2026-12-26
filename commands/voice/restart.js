@@ -1,4 +1,5 @@
 const { buildResource, prepareTrack, voiceChannelBlocker } = require('../../musicPlayer');
+const { fail } = require('../../ui');
 
 function getTrackName(track) {
   if (!track) return 'current track';
@@ -12,13 +13,13 @@ module.exports = {
   async execute(message) {
     const session = message.client.voiceSessions?.get(message.guild.id);
     if (!session || !session.current) {
-      return message.reply('Nothing is currently playing to restart.');
+      return message.reply(fail('Nothing is currently playing to restart.'));
     }
     const blocked = voiceChannelBlocker(message.member, session);
     if (blocked) return message.reply(blocked);
 
     try {
-      if (!(await prepareTrack(session.current))) return message.reply('Could not restart the current track.');
+      if (!(await prepareTrack(session.current))) return message.reply(fail('Could not restart the current track.'));
       const resource = buildResource(session.current);
       session.current.startedAt = Date.now();
       session.player.play(resource);
@@ -28,10 +29,10 @@ module.exports = {
       console.error('restart command error:', err);
 
       if (err?.code === 'ENOENT') {
-        return message.reply('Could not find `yt-dlp` or `ffmpeg`. Install them or set `YTDLP_PATH` / `FFMPEG_PATH` in your `.env`.');
+        return message.reply(fail('Could not find `yt-dlp` or `ffmpeg`. Install them or set `YTDLP_PATH` / `FFMPEG_PATH` in your `.env`.'));
       }
 
-      return message.reply('Failed to restart the current track.');
+      return message.reply(fail('Failed to restart the current track.'));
     }
   }
 };

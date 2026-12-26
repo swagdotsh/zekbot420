@@ -7,16 +7,16 @@ const AUDIT_LOG_DELAY_MS = 1500;
 
 const seenDeleteCounts = new Map();
 
-async function deletedByModerator(message) {
+async function findDeletingModerator(message) {
   const me = message.guild.members.me;
-  if (!me?.permissions.has(PermissionFlagsBits.ViewAuditLog)) return false;
+  if (!me?.permissions.has(PermissionFlagsBits.ViewAuditLog)) return null;
 
   await new Promise(resolve => setTimeout(resolve, AUDIT_LOG_DELAY_MS));
 
   const logs = await message.guild.fetchAuditLogs({ type: AuditLogEvent.MessageDelete, limit: 5 }).catch(() => null);
-  if (!logs) return false;
+  if (!logs) return null;
 
-  let match = false;
+  let match = null;
   for (const entry of logs.entries.values()) {
     const count = entry.extra?.count ?? 1;
     const previous = seenDeleteCounts.get(entry.id);
@@ -24,7 +24,7 @@ async function deletedByModerator(message) {
 
     const isTarget = entry.target?.id === message.author.id && entry.extra?.channel?.id === message.channel.id;
     const isFresh = Date.now() - entry.createdTimestamp < 10 * 1000 || (previous !== undefined && count > previous);
-    if (isTarget && isFresh) match = true;
+    if (isTarget && isFresh) match = entry.executor ?? { id: entry.executorId, tag: entry.executorId };
   }
 
   if (seenDeleteCounts.size > 500) seenDeleteCounts.clear();
@@ -57,7 +57,7 @@ module.exports = (client) => {
       if (!message.guild || message.author?.bot) return;
 
       if (message.partial || !message.author) {
-        await logMessageDeletion(client, message, message.author);
+        await logMessageDeletion(client, message, null);
         return;
       }
 
@@ -82,9 +82,10 @@ module.exports = (client) => {
       if (snipes.length > MAX_SNIPES_PER_CHANNEL) snipes.pop();
       client.snipes.set(message.channel.id, snipes);
 
-      await logMessageDeletion(client, message, message.author);
+      const moderator = await findDeletingModerator(message);
+      await logMessageDeletion(client, message, moderator);
 
-      if (await deletedByModerator(message)) {
+      if (moderator) {
         const current = client.snipes.get(message.channel.id);
         const index = current?.indexOf(snipe) ?? -1;
         if (index !== -1) current.splice(index, 1);

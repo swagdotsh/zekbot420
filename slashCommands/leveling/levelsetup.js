@@ -6,8 +6,8 @@ const {
     EmbedBuilder,
     MessageFlags
 } = require('discord.js');
-const { ok, fail } = require('../../ui');
-const { getConfig, setConfig } = require('../../leveling');
+const { fail } = require('../../ui');
+const { XP_LIMITS, getConfig, setConfig } = require('../../leveling');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -31,16 +31,16 @@ module.exports = {
                 .setName('xp_min')
                 .setDescription('Minimum XP per message, from 5 to 44')
                 .setRequired(true)
-                .setMinValue(5)
-                .setMaxValue(44)
+                .setMinValue(XP_LIMITS.min)
+                .setMaxValue(XP_LIMITS.max - 1)
         )
         .addIntegerOption((opt) =>
             opt
                 .setName('xp_max')
                 .setDescription('Maximum XP per message, from 6 to 45')
                 .setRequired(true)
-                .setMinValue(6)
-                .setMaxValue(45)
+                .setMinValue(XP_LIMITS.min + 1)
+                .setMaxValue(XP_LIMITS.max)
         )
         .addBooleanOption((opt) =>
             opt

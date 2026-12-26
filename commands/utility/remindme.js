@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { parseWhen, createReminder, formatDue } = require('../../reminders');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'remindme',
@@ -11,7 +12,7 @@ module.exports = {
         }
 
         const when = parseWhen(args[0]);
-        if (when.error) return message.reply(when.error);
+        if (when.error) return message.reply(fail(when.error));
 
         const result = await createReminder({
             userId: message.author.id,
@@ -21,7 +22,7 @@ module.exports = {
             reason: args.slice(1).join(' '),
             dueAt: when.dueAt,
         });
-        if (result.error) return message.reply(result.error);
+        if (result.error) return message.reply(fail(result.error));
 
         return message.reply(`⏰ I'll remind you ${formatDue(result.dueAt)}.`);
     }

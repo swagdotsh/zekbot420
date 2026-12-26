@@ -55,7 +55,7 @@ module.exports = {
             if (result.error) return interaction.editReply(fail(result.error));
             const what = [config.serverTag && 'wear this server\'s tag', config.texts.length && 'have the status text you pick'].filter(Boolean);
             return interaction.editReply({
-                content: ok(`Members who ${what.join(' or ') || '... nothing yet'} get ${role}. I gave it to ${result.given} member${result.given === 1 ? '' : 's'} so far.`) +
+                content: ok(`${what.length ? `Members who ${what.join(' or ')} get ${role}.` : `${role} is the badge role, but nothing earns it yet.`} I gave it to ${result.given} member${result.given === 1 ? '' : 's'} so far.`) +
                     (config.texts.length ? '' : '\n-# Add status text to look for, like your vanity link, with `/badge addtext`.'),
                 allowedMentions: { parse: [] },
             });

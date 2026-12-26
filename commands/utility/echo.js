@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const {PermissionFlagsBits, ChannelType} = require('discord.js');
+const { fail } = require('../../ui');
 
 const BOT_DEVELOPERS = [
     '495635279387033603'
@@ -12,7 +13,7 @@ module.exports = {
         const canManageServer = message.member.permissions.has(PermissionFlagsBits.ManageGuild);
 
         if (!canManageServer && !isBotDeveloper) {
-            return message.reply('You need **Manage Server** to use this command.');
+            return message.reply(fail('You need **Manage Server** to use this command.'));
         }
 
         if (!args.length) {
@@ -41,12 +42,12 @@ module.exports = {
         const text = echoArgs.join(' ');
 
         if (!text) {
-            return message.reply('Give me something to echo.');
+            return message.reply(fail('Give me something to echo.'));
         }
 
         const perms = message.member.permissionsIn(targetChannel);
         if (!perms.has(PermissionFlagsBits.SendMessages)) {
-            return message.reply(`You can't send messages in ${targetChannel}.`);
+            return message.reply(fail(`You can't send messages in ${targetChannel}.`));
         }
 
         const allowedMentions = perms.has(PermissionFlagsBits.MentionEveryone) ? undefined : { parse: ['users'] };

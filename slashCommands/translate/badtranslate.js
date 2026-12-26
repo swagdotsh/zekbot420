@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, InteractionContextType, MessageFlags } = require('discord.js');
 const { validate, mangle } = require('../../features/badTranslate');
+const { fail } = require('../../ui');
 
 module.exports = {
     cooldown: 8,
@@ -22,6 +23,6 @@ module.exports = {
 
         await interaction.deferReply();
         const result = await mangle(request);
-        return interaction.editReply(result.error ?? result);
+        return interaction.editReply(result.error ? fail(result.error) : result);
     },
 };

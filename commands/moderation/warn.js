@@ -1,6 +1,7 @@
 const { PermissionFlagsBits } = require('discord.js');
 const { currentPrefix } = require('../../prefix');
 const { addWarn } = require('../../features/warns');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'warn',
@@ -13,8 +14,8 @@ module.exports = {
         }
 
         const target = message.mentions.members.first();
-        if (!target) return message.reply(`Mention a user to warn. Example: \`${currentPrefix()}warn @user spamming\``);
-        if (target.id === message.author.id) return message.reply("You can't warn yourself.");
+        if (!target) return message.reply(fail(`Mention a user to warn. Example: \`${currentPrefix()}warn @user spamming\``));
+        if (target.id === message.author.id) return message.reply(fail("You can't warn yourself."));
 
         const reason = args.slice(1).join(' ').trim() || 'No reason specified';
         return message.reply(await addWarn({ client: message.client, guild: message.guild, target, moderator: message.author, reason }));

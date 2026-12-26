@@ -5,6 +5,7 @@ const {
     EmbedBuilder,
     MessageFlags
 } = require('discord.js');
+const { fail } = require('../../ui');
 
 module.exports = {
     cooldown: 4,
@@ -42,21 +43,21 @@ module.exports = {
 
         if (!text) {
             return interaction.reply({
-                content: 'No text to translate.',
+                content: fail('No text to translate.'),
                 flags: MessageFlags.Ephemeral
             });
         }
 
         if (source !== 'auto' && !LANGUAGES.has(source)) {
             return interaction.reply({
-                content: `Invalid source language code: \`${source}\`.`,
+                content: fail(`Invalid source language code: \`${source}\`.`),
                 flags: MessageFlags.Ephemeral
             });
         }
 
         if (!LANGUAGES.has(target)) {
             return interaction.reply({
-                content: `Invalid target language code: \`${target}\`.`,
+                content: fail(`Invalid target language code: \`${target}\`.`),
                 flags: MessageFlags.Ephemeral
             });
         }
@@ -91,7 +92,7 @@ module.exports = {
             console.error(err);
 
             return interaction.editReply({
-                content: 'Translation failed. The language code might be invalid or the service is down.'
+                content: fail('Translation failed. The language code might be invalid or the service is down.')
             });
         }
     }

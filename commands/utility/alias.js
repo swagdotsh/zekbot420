@@ -1,5 +1,6 @@
 const aliases = require('../../aliases');
 const { currentPrefix } = require('../../prefix');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'alias',
@@ -11,9 +12,9 @@ module.exports = {
 
         if (action === 'add' || action === 'set') {
             const checked = aliases.validate(args.shift(), args.join(' '), isCommand);
-            if (checked.error) return message.reply(checked.error);
+            if (checked.error) return message.reply(fail(checked.error));
             const result = await aliases.setAlias(message.author.id, checked.name, checked.command);
-            if (result.error) return message.reply(result.error);
+            if (result.error) return message.reply(fail(result.error));
             return message.reply(`✅ \`${prefix}${checked.name}\` now runs \`${prefix}${checked.command}\`.`);
         }
         if (action === 'remove' || action === 'delete') {

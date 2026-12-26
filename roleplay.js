@@ -110,7 +110,7 @@ async function actionReply(action, { user, member, target, targetMember, botId }
     const footer = [
         count ? `That's ${receiver}'s ${ordinal(count)} ${info.noun} from ${giver}` : null,
         result?.anime_name ? `From ${result.anime_name}` : null,
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(' - ');
     if (footer) embed.setFooter({ text: footer.slice(0, 2048) });
 
     return {

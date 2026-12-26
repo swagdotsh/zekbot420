@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { getUserVoice, setUserVoice, findVoice, formatVoiceList } = require('../../ttsHandler');
+const { ok, fail } = require('../../ui');
 
 module.exports = {
     name: 'ttsvoice',
@@ -16,10 +17,10 @@ module.exports = {
             }
 
             const voice = await findVoice(args[0]);
-            if (!voice) return message.reply(`No voice called **${args[0]}**. Use \`${currentPrefix()}ttsvoice list\` to see them.`);
+            if (!voice) return message.reply(fail(`No voice called **${args[0]}**. Use \`${currentPrefix()}ttsvoice list\` to see them.`));
 
             await setUserVoice(message.author.id, voice);
-            return message.reply(`Your TTS voice is now **${voice}**.`);
+            return message.reply(ok(`Your TTS voice is now **${voice}**.`));
         } catch (err) {
             console.error('ttsvoice command failed:', err);
             return message.reply("Couldn't get or set your TTS voice. <:smirk2:1498272372539785286>");

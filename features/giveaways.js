@@ -2,6 +2,7 @@ const { sql } = require('../db');
 const { endGiveaway, enterButtonRow } = require('../events/giveawayManager');
 const { notifyDue } = require('../dueScheduler');
 const { parseSimpleDuration } = require('../duration');
+const { ok } = require('../ui');
 
 const relative = (date) => `<t:${Math.floor(date.getTime() / 1000)}:R>`;
 
@@ -23,8 +24,6 @@ async function startGiveaway({ guild, channel, moderator, title, durationText, d
         VALUES (${guild.id}, ${channel.id}, ${title}, ${endsAt}, ${dmWinner}, ${moderator.id})
         RETURNING id
     `;
-    notifyDue('giveaways', endsAt);
-
     const msg = await channel.send({
         embeds: [{
             color: 0x5865f2,
@@ -33,10 +32,15 @@ async function startGiveaway({ guild, channel, moderator, title, durationText, d
             footer: { text: `Giveaway ID: ${row.id} • Started by ${moderator.tag}` },
         }],
         components: [enterButtonRow(row.id)],
-    });
+    }).catch(() => null);
+    if (!msg) {
+        await sql`DELETE FROM giveaways WHERE id = ${row.id}`;
+        return { error: `I couldn't post in ${channel}. Check that I have \`Send Messages\` and \`Embed Links\` there.` };
+    }
     await sql`UPDATE giveaways SET message_id = ${msg.id} WHERE id = ${row.id}`;
+    notifyDue('giveaways', endsAt);
 
-    return { content: `Giveaway **${title}** started in ${channel}! Ends ${relative(endsAt)}.` };
+    return { content: ok(`Giveaway **${title}** started in ${channel}! Ends ${relative(endsAt)}.`) };
 }
 
 async function endGiveawayEarly(client, giveaway) {
@@ -62,9 +66,9 @@ async function cancelGiveaway(guild, id) {
     await msg?.edit({
         embeds: [{ color: 0xed4245, title: `❌ ${giveaway.title}`, description: 'This giveaway was cancelled.', footer: { text: `Giveaway ID: ${id}` } }],
         components: [enterButtonRow(id, true)],
-    });
+    }).catch(() => {});
 
-    return { content: `Giveaway **${giveaway.title}** has been deleted. No winner was picked.` };
+    return { content: ok(`Giveaway **${giveaway.title}** has been deleted. No winner was picked.`) };
 }
 
 module.exports = { findActiveGiveaway, startGiveaway, endGiveawayEarly, cancelGiveaway };

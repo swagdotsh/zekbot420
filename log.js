@@ -124,7 +124,7 @@ async function dm(target, embed) {
     }
 }
 
-async function logMessageDeletion(_client, message, author) {
+async function logMessageDeletion(_client, message, moderator) {
     let content = '*No content*';
     if (message?.content?.length) content = message.content;
     else if (message?.attachments?.size > 0) content = '*No text content (attachment only)*';
@@ -139,7 +139,7 @@ async function logMessageDeletion(_client, message, author) {
         image: firstImageUrl(message),
         fields: [
             field('Author', userDisplay(message?.author)),
-            field('Deleted By', safeTag(author)),
+            ...(moderator ? [field('Deleted By', safeTag(moderator))] : []),
             field('Channel', channelMention(message?.channel)),
             field('Message ID', message?.id ?? 'Unknown'),
             ...optionalField(links, 'Attachments', truncate(links), false),
@@ -331,7 +331,6 @@ async function logSnipeClear(_client, message, author) {
         fields: [
             field('Cleared By', safeTag(author)),
             field('Channel', channelMention(message?.channel)),
-            field('Message ID', message?.id ?? 'Unknown'),
             timeField(),
         ],
     });

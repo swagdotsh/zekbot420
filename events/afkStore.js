@@ -2,6 +2,7 @@ const { getPrefix } = require('../prefix');
 
 const { sql } = require('../db');
 
+const AFK_COMMANDS = new Set(['afk', 'away', 'awayfromkeyboard']);
 const afkUsers = new Map();
 
 function getAfkKey(guildId, userId) {
@@ -52,32 +53,13 @@ function hasAfk(guildId, userId) {
     return afkUsers.has(getAfkKey(guildId, userId));
 }
 
-function formatAfkDuration(startedAt) {
-    const totalSeconds = Math.floor((Date.now() - startedAt) / 1000);
-
-    const days = Math.floor(totalSeconds / 86400);
-    const hours = Math.floor((totalSeconds % 86400) / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-
-    const parts = [];
-
-    if (days) parts.push(`${days}d`);
-    if (hours) parts.push(`${hours}h`);
-    if (minutes) parts.push(`${minutes}m`);
-    if (seconds || parts.length === 0) parts.push(`${seconds}s`);
-
-    return parts.join(' ');
-}
-
 async function handleAfkMessage(message) {
     if (!message.guild || message.author.bot) return;
 
     const prefix = getPrefix(message.guild.id);
-    const isAfkCommand = message.content
-        .trim()
-        .toLowerCase()
-        .startsWith(`${prefix}afk`);
+    const content = message.content.trim();
+    const isAfkCommand = content.startsWith(prefix)
+        && AFK_COMMANDS.has(content.slice(prefix.length).trim().split(/\s+/)[0].toLowerCase());
 
     const mentionedAfkUsers = new Map();
 
@@ -115,7 +97,7 @@ async function handleAfkMessage(message) {
         const unixTimestamp = Math.floor(afkData.startedAt / 1000);
 
         await message.reply({
-            content: `**${user.username}** is AFK: ${afkData.reason}. AFK Since: <t:${unixTimestamp}:R> - <t:${unixTimestamp}:f>`,
+            content: `**${user.username}** is AFK: ${afkData.reason}. AFK since <t:${unixTimestamp}:R> - <t:${unixTimestamp}:f>`,
             allowedMentions: {
                 parse: [],
                 repliedUser: false,

@@ -61,6 +61,8 @@ function getConfig(guildId) {
     });
 }
 
+const XP_LIMITS = { min: 5, max: 45 };
+
 async function setConfig(guildId, { levelChannel, xpMin, xpMax, lbEnabled }) {
     await sql`
         INSERT INTO level_config (guild_id, level_channel, xp_min, xp_max, lb_enabled)
@@ -244,6 +246,7 @@ function getLevelRoles(guildId) {
 }
 
 module.exports = {
+    XP_LIMITS,
     initDB,
     disableLeveling,
     replaceLevelRoles,

@@ -1,5 +1,6 @@
 const family = require('../../family');
 const { currentPrefix } = require('../../prefix');
+const { fail } = require('../../ui');
 
 const ACTIONS = ['marry', 'divorce', 'adopt', 'disown', 'runaway', 'partner', 'tree'];
 
@@ -24,7 +25,7 @@ module.exports = {
         const resolve = family.nameResolver(message.client, message.guild);
         const prefix = currentPrefix();
         if (['marry', 'adopt', 'disown'].includes(action) && !target) {
-            return message.reply(`Who do you want to ${action}? Like \`${prefix}${action} @user\`.`);
+            return message.reply(fail(`Who do you want to ${action}? Like \`${prefix}${action} @user\`.`));
         }
 
         let result;
@@ -37,6 +38,6 @@ module.exports = {
         else result = await family.profile(target ?? user, resolve);
 
         if (!result) return;
-        return message.reply(result.error ?? result);
+        return message.reply(result.error ? fail(result.error) : result);
     },
 };

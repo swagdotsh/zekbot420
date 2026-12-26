@@ -1,4 +1,5 @@
 const { setLevelChannel } = require('../../leveling');
+const { ok, fail } = require('../../ui');
 
 module.exports = {
     name: 'lvlchannel',
@@ -10,14 +11,14 @@ module.exports = {
 
         const channelId = args[0]?.replace(/[<#>]/g, '');
         const channel = message.guild.channels.cache.get(channelId);
-        if (!channel) return message.reply('Please mention a valid channel.');
+        if (!channel) return message.reply(fail('Please mention a valid channel.'));
 
         try {
             await setLevelChannel(message.guild.id, channelId);
-            await message.reply(`Level-up announcements will now be sent to <#${channelId}>.`);
+            await message.reply(ok(`Level-up announcements will now be sent to <#${channelId}>.`));
         } catch (err) {
             console.error(err);
-            await message.reply('Something went wrong updating the channel.');
+            await message.reply(fail('Something went wrong updating the channel.'));
         }
     }
 };

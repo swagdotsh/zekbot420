@@ -4,7 +4,7 @@ const { warningsReply } = require('../../features/warns');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('warnings')
-        .setDescription('View your warnings or another user’s warnings')
+        .setDescription('View your warnings or another user\'s warnings')
         .setContexts(InteractionContextType.Guild)
         .addUserOption((opt) => opt.setName('user').setDescription('The user to view warnings for').setRequired(false)),
 

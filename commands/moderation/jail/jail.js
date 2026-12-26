@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../../prefix');
 const { jail, parseJailDuration } = require('../../../features/jail');
+const { fail } = require('../../../ui');
 
 module.exports = {
     name: 'jail',
@@ -9,7 +10,7 @@ module.exports = {
         }
 
         const target = message.mentions.members.first() || (args[0] ? await message.guild.members.fetch(args[0]).catch(() => null) : null);
-        if (!target) return message.reply('Could not find that user.');
+        if (!target) return message.reply(fail('Could not find that user.'));
 
         const result = await jail({
             guild: message.guild,
@@ -18,6 +19,6 @@ module.exports = {
             durationMs: parseJailDuration(args[1]),
             setupHint: `\`${currentPrefix()}setupjail\``,
         });
-        return message.reply(result.error ?? '👍');
+        return message.reply(result.error ? fail(result.error) : '👍');
     },
 };

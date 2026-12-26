@@ -506,6 +506,7 @@ module.exports = {
     PLATFORM_NAMES,
     calledContent,
     TRIGGERS,
+    CALL_NAMES,
     getConfig,
     setConfig,
     findLinks,

@@ -9,7 +9,8 @@ const builder = new SlashCommandBuilder()
     .setContexts(0, 1, 2);
 
 for (const [name, { verb }] of Object.entries(ACTIONS)) {
-    const description = verb.includes('{target}') ? verb.replace('{target}', 'someone').replace(/,$/, '') : `${verb[0].toUpperCase()}${verb.slice(1)} someone`;
+    const phrase = verb.includes('{target}') ? verb.replace('{target}', 'someone').replace(/,$/, '') : `${verb} someone`;
+    const description = `${phrase[0].toUpperCase()}${phrase.slice(1)}`;
     builder.addSubcommand((sub) => sub.setName(name).setDescription(description)
         .addUserOption((opt) => opt.setName('user').setDescription('Who').setRequired(true)));
 }

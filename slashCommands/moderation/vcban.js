@@ -34,11 +34,16 @@ module.exports = {
         if (sub === 'list') {
             const bans = await listVcBans(guild.id);
             if (!bans.length) return interaction.reply({ content: 'Nobody is VC banned.', flags: MessageFlags.Ephemeral });
-            const lines = bans.slice(0, 40).map((ban) => {
-                const until = ban.until ? `until <t:${Math.floor(ban.until / 1000)}:R>` : 'permanently';
-                return `• <@${ban.userId}> ${until} by <@${ban.by}>${ban.reason ? `: ${ban.reason.slice(0, 80)}` : ''}`;
-            });
-            if (bans.length > 40) lines.push(`…and ${bans.length - 40} more`);
+            const lines = [];
+            let length = 0;
+            for (const ban of bans) {
+                const until = ban.until ? `until <t:${Math.floor(ban.until / 1000)}:f>` : 'permanently';
+                const line = `• <@${ban.userId}> ${until} by <@${ban.by}>${ban.reason ? `: ${ban.reason.slice(0, 80)}` : ''}`;
+                if (length + line.length > 3900) break;
+                lines.push(line);
+                length += line.length + 1;
+            }
+            if (bans.length > lines.length) lines.push(`…and ${bans.length - lines.length} more`);
             const embed = new EmbedBuilder().setColor(0xed4245).setTitle(`🔇 VC bans (${bans.length})`).setDescription(lines.join('\n'));
             return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
         }

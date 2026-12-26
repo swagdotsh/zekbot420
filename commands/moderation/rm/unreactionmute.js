@@ -1,6 +1,7 @@
 const { PermissionFlagsBits } = require('discord.js');
 const { currentPrefix } = require('../../../prefix');
 const { unmute } = require('../../../features/reactionMute');
+const { fail } = require('../../../ui');
 
 module.exports = {
     name: 'unreactionmute',
@@ -24,6 +25,6 @@ module.exports = {
             reason: args.slice(1).join(' ').trim() || 'No reason specified',
             setupHint: `\`${currentPrefix()}rmsetup\``,
         });
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };

@@ -2,6 +2,7 @@ const { PermissionFlagsBits } = require('discord.js');
 const { currentPrefix } = require('../../../prefix');
 const { findRole } = require('../../../prefixArgs');
 const { removeRole } = require('../../../features/stickyRoles');
+const { fail } = require('../../../ui');
 
 module.exports = {
     name: 'removestickyrole',
@@ -18,6 +19,6 @@ module.exports = {
         if (!role) return message.reply(`Role not found. ${usage}`);
 
         const result = await removeRole(message.guild.id, role);
-        return message.reply(result.error ?? result);
+        return message.reply(result.error ? fail(result.error) : result);
     },
 };

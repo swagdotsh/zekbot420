@@ -5,6 +5,7 @@ const {
     ChannelType,
     MessageFlags
 } = require('discord.js');
+const { ok, fail } = require('../../ui');
 
 const BOT_DEVELOPERS = [
     '495635279387033603',
@@ -48,14 +49,14 @@ module.exports = {
 
             if (!canManageServer && !isBotDeveloper) {
                 return interaction.reply({
-                    content: 'You need **Manage Server** to use this command.',
+                    content: fail('You need **Manage Server** to use this command.'),
                     flags: MessageFlags.Ephemeral
                 });
             }
 
             if (!channel?.isTextBased?.() || channel.isDMBased?.()) {
                 return interaction.reply({
-                    content: 'Please choose a server text channel.',
+                    content: fail('Please choose a server text channel.'),
                     flags: MessageFlags.Ephemeral
                 });
             }
@@ -63,7 +64,7 @@ module.exports = {
             const perms = interaction.member.permissionsIn(channel);
             if (!perms.has(PermissionFlagsBits.SendMessages)) {
                 return interaction.reply({
-                    content: `You can't send messages in ${channel}.`,
+                    content: fail(`You can't send messages in ${channel}.`),
                     flags: MessageFlags.Ephemeral
                 });
             }
@@ -73,7 +74,7 @@ module.exports = {
             await channel.send({ content: text, allowedMentions });
 
             return interaction.reply({
-                content: `Sent your echo in ${channel}.`,
+                content: ok(`Sent your echo in ${channel}.`),
                 flags: MessageFlags.Ephemeral
             });
         }

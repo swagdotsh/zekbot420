@@ -1,43 +1,17 @@
-const fs = require('fs/promises');
 const path = require('path');
-const { writeJsonAtomic } = require('../../jsonStore');
+const { updateJson } = require('../../jsonStore');
 const { DATA_DIR: PROJECT_DATA_DIR } = require('../../paths');
 const {
     SlashCommandBuilder,
     InteractionContextType,
     MessageFlags
 } = require('discord.js');
+const { fail } = require('../../ui');
 
 const DATA_DIR = PROJECT_DATA_DIR;
 const TIMEZONES_PATH = path.join(DATA_DIR, 'userTimezones.json');
 
 const TZ_REGEX = /^(?:GMT|UTC)?([+-])?(\d{1,2})(?::?([0-5]\d))?$/i;
-
-async function ensureTimezoneFile() {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-
-    try {
-        await fs.access(TIMEZONES_PATH);
-    } catch {
-        await writeJsonAtomic(TIMEZONES_PATH, {});
-    }
-}
-
-async function loadTimezones() {
-    await ensureTimezoneFile();
-
-    try {
-        const raw = await fs.readFile(TIMEZONES_PATH, 'utf8');
-        return raw.trim() ? JSON.parse(raw) : {};
-    } catch {
-        return {};
-    }
-}
-
-async function saveTimezones(timezones) {
-    await ensureTimezoneFile();
-    await writeJsonAtomic(TIMEZONES_PATH, timezones);
-}
 
 function parseTimezone(input) {
     const match = input.match(TZ_REGEX);
@@ -88,23 +62,22 @@ module.exports = {
         if (!timezone) {
             return interaction.reply({
                 content:
-                    'Invalid timezone. Use a GMT offset like `GMT-5`, `GMT+1`, `-8`, or `+05:30`.',
+                    fail('Invalid timezone. Use a GMT offset like `GMT-5`, `GMT+1`, `-8`, or `+05:30`.'),
                 flags: MessageFlags.Ephemeral,
             });
         }
 
-        const timezones = await loadTimezones();
         const userId = interaction.user.id;
 
-        timezones[userId] = {
-            userId,
-            username: interaction.user.tag,
-            timezone: timezone.display,
-            timezoneOffsetMinutes: timezone.offsetMinutes,
-            updatedAt: new Date().toISOString(),
-        };
-
-        await saveTimezones(timezones);
+        await updateJson(TIMEZONES_PATH, {}, (timezones) => {
+            timezones[userId] = {
+                userId,
+                username: interaction.user.tag,
+                timezone: timezone.display,
+                timezoneOffsetMinutes: timezone.offsetMinutes,
+                updatedAt: new Date().toISOString(),
+            };
+        });
 
         return interaction.reply({
             content: `✅ Your timezone has been saved as **${timezone.display}**.`,

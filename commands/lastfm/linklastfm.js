@@ -1,6 +1,7 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js")
 
 const { sql } = require('../../db');
+const { fail } = require('../../ui');
 
 module.exports = {
   name: 'linklastfm',
@@ -9,7 +10,7 @@ module.exports = {
     const rows = await sql`SELECT lastfm_username FROM lastfm_connections WHERE discord_id = ${message.author.id}`
 
     if (rows[0]) {
-      return message.reply(`You're already logged in as **${rows[0].lastfm_username}**!`)
+      return message.reply(fail(`You're already logged in as **${rows[0].lastfm_username}**!`))
     }
 
     const authUrl = `https://zekbot420.swagrelated.com/.netlify/functions/lastfm-auth?discord_id=${message.author.id}` // Replace with your own domain's auth function

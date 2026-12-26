@@ -1,6 +1,7 @@
 const { currentPrefix } = require('../../prefix');
 const { PermissionFlagsBits } = require('discord.js');
 const { parseReactionEmoji, updateConfig } = require('../../starboardHandler');
+const { ok } = require('../../ui');
 
 module.exports = {
     name: 'staremoji',
@@ -19,7 +20,7 @@ module.exports = {
             config.reactionEmoji = emoji;
         });
 
-        const display = emoji.id ? `<:${emoji.name}:${emoji.id}>` : emoji.name;
-        return message.reply(`Starboard reactions are now counted with ${display}.`);
+        const display = emoji.id ? `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>` : emoji.name;
+        return message.reply(ok(`Starboard reactions are now counted with ${display}.`));
     },
 };

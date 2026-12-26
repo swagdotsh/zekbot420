@@ -1,4 +1,5 @@
 const { kick } = require('../../features/voicemaster');
+const { fail } = require('../../ui');
 
 function targetMember(message, args) {
     const raw = args[0]?.replace(/[<@!>]/g, '');
@@ -10,6 +11,6 @@ module.exports = {
     aliases: ['kickvc'],
     async execute(message, args) {
         const result = await kick(message.member, targetMember(message, args), 'Please mention a user or provide their user ID.');
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };
