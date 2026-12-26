@@ -74,6 +74,7 @@ const {handleStreakMessage} = require('./streaks');
 const { showLoadingOnDefer, fail } = require('./ui');
 const activity = require('./activityStats');
 const {handleAutoresponse} = require('./autoresponder');
+const {handleRemixMessage, registerRemixEvents, flushRemix} = require('./remix');
 const {getAlias, expandAlias} = require('./aliases');
 const {handleAppealInteraction, forgetPending: forgetPendingAppeal} = require('./appeals');
 const {registerBadgeEvents, startBadgeLoop} = require('./badges');
@@ -333,6 +334,7 @@ client.once('clientReady', async () => {
     client.user.setActivity('zekbot420.swagrelated.com', {type: 0});
     startBumpReminderLoop(client);
     startVcBanLoop();
+    registerRemixEvents(client);
     syncPerks(client).catch((error) => console.error('Failed to sync booster perks:', error));
     syncBoosterRoles(client).catch((error) => console.error('Failed to sync booster roles:', error));
     activity.startActivityTracking(client);
@@ -442,6 +444,7 @@ client.on('messageCreate', async (message) => {
         });
         handleStreakMessage(message).catch(console.error);
         handleSocialEmbed(message).catch(console.error);
+        handleRemixMessage(message).catch(console.error);
     }
 
     if (message.author.bot) return;
@@ -695,6 +698,7 @@ async function shutdown(signal) {
     try {
         await flushXp();
         await activity.flushAll(client);
+        await flushRemix();
         await shutdownOcr();
         require('./esmbotMedia').shutdownWorker();
         dashboardServer?.close();

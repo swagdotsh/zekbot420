@@ -9,6 +9,7 @@ Every slash command added on the `features/new-commands` branch, grouped by feat
 - [Booster perks](#booster-perks)
 - [Reaction roles and color roles](#reaction-roles-and-color-roles)
 - [Community](#community)
+- [Remix](#remix)
 - [Server stats](#server-stats)
 - [Moderation](#moderation)
 - [Tickets](#tickets)
@@ -118,6 +119,20 @@ Set up reaction mute
 
 <sub>Needs Manage Roles - Works in servers</sub>
 
+#### `/setup remix`
+
+Let me learn how this server talks and join in with made-up messages
+
+- `channel` (optional, channel): Where I talk (pick more in the dashboard)
+- `reply_chance` (optional, whole number): Percent of messages there I reply to (default: 10, 0 = none)
+- `every_minutes` (optional, whole number): Also post on my own every this many minutes, 5 or more (0 = never, the default)
+- `reply_back` (optional, true/false): Answer when someone replies to one of my remixes (default: on)
+- `dialogues` (optional, true/false): Sometimes post a short made-up conversation when posting on my own (default: on)
+- `learn_from` (optional, channel): Only learn from this channel (pick more in the dashboard)
+- `learn_everywhere` (optional, true/false): Learn from every channel @everyone can see, except age-restricted ones (the default)
+
+<sub>Needs Manage Server - Works in servers</sub>
+
 #### `/setup socialembeds`
 
 Reply to X, Instagram, TikTok and sandbox links with the post text, photos and videos
@@ -223,6 +238,12 @@ Stop sending moderation logs
 Turn off reaction mute and remove its role or reaction block
 
 <sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/disable remix`
+
+Stop learning from messages and forget everything learned so far
+
+<sub>Needs Manage Server - Works in servers</sub>
 
 #### `/disable socialembeds`
 
@@ -967,6 +988,38 @@ Stop giving out the badge role
 - `take_back` (optional, true/false): Take the role back from people who got it this way (default: no)
 
 <sub>Needs Manage Roles - Works in servers</sub>
+
+## Remix
+
+Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it's set to talk in, the bot replies to some messages, answers when you reply to it, and can post on a timer. It learns from messages sent after it's turned on and mixes them with a Markov chain on the bot's own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.
+
+### /remix
+
+The bot chatting with made-up messages it learned from this server
+
+#### `/remix status`
+
+See if remix is on, where it talks and what it learns from
+
+<sub>Works in servers</sub>
+
+#### `/remix optout`
+
+Stop remix learning from you and forget your messages here
+
+<sub>Works in servers</sub>
+
+#### `/remix optin`
+
+Let remix learn from your messages here again
+
+<sub>Works in servers</sub>
+
+#### `/remix forget`
+
+Forget everything remix learned here (needs Manage Server)
+
+<sub>Works in servers</sub>
 
 ## Server stats
 

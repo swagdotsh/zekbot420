@@ -31,6 +31,11 @@ const SECTIONS = [
         commands: ['streak', 'confess', 'confession', 'bumpreminder', 'level', 'birthday', 'giveaway', 'starboard', 'stickyroles', 'autoresponder', 'badge'],
     },
     {
+        title: 'Remix',
+        intro: 'Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it\'s set to talk in, the bot replies to some messages, answers when you reply to it, and can post on a timer. It learns from messages sent after it\'s turned on and mixes them with a Markov chain on the bot\'s own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.',
+        commands: ['remix'],
+    },
+    {
         title: 'Server stats',
         intro: 'Messages, voice time, reactions, joins and leaves are counted from the moment the bot is updated, so stats fill in over time. Days are in UTC, the last 120 days are kept, bots aren\'t counted, and AFK channel time doesn\'t count as voice time.',
         commands: ['stats', 'seen', 'oldest', 'youngest'],

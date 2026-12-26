@@ -78,6 +78,7 @@ Every command, with its options and permissions, is in [COMMANDS.md](COMMANDS.md
 - Marriages, adoptions and family trees
 - Roleplay commands with anime GIFs
 - Message streaks
+- Remix: learns how your server talks and joins in with made-up messages (opt-in)
 - Anonymous confessions
 - Bump reminders
 
@@ -279,6 +280,7 @@ Some features store data locally (for example: warnings/modlog/last.fm configura
 - `boosts.js` — boost messages and booster perks (`data/boostPerks.json`)
 - `reactionRoles.js` / `colorRoles.js` — reaction roles and the color role panel (`data/reactionRoles.json`, `data/colorRoles.json`)
 - `streaks.js` — daily message streaks (`data/streaks.json`)
+- `remix.js` — opt-in Markov chain chatter (settings in `data/remix.json`, learned messages in `data/<server>/remixMessages.json`)
 - `tmdb.js` — movie and TV lookups
 - `dashboard/` — the web dashboard API and Discord login (documented in DASHBOARD.md)
 - `commandCatalog.js` / `scripts/commands-doc.js` — the list of every command, used by the dashboard API and to write COMMANDS.md (`npm run docs:commands`)

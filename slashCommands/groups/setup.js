@@ -7,6 +7,7 @@ const { updateMessageConfig } = require('../../welcomeStore');
 const colorRoles = require('../../colorRoles');
 const { store: streakStore } = require('../../streaks');
 const { store: downloadStore } = require('../../downloads');
+const remix = require('../../remix');
 const { ok, fail, loading } = require('../../ui');
 
 const modlog = require('../moderation/modlog');
@@ -179,6 +180,65 @@ module.exports = defineGroup({
             absorbs: [modlog],
         },
         { name: 'reactionmute', module: require('../moderation/rm/rmsetup') },
+        {
+            name: 'remix',
+            description: 'Let me learn how this server talks and join in with made-up messages',
+            json: {
+                options: [
+                    { type: 7, name: 'channel', description: 'Where I talk (pick more in the dashboard)', channel_types: remix.TALK_CHANNEL_TYPES },
+                    { type: 4, name: 'reply_chance', description: 'Percent of messages there I reply to (default: 10, 0 = none)', min_value: 0, max_value: 100 },
+                    { type: 4, name: 'every_minutes', description: `Also post on my own every this many minutes, ${remix.EVERY_MINUTES.min} or more (0 = never, the default)`, min_value: 0, max_value: remix.EVERY_MINUTES.max },
+                    { type: 5, name: 'reply_back', description: 'Answer when someone replies to one of my remixes (default: on)' },
+                    { type: 5, name: 'dialogues', description: 'Sometimes post a short made-up conversation when posting on my own (default: on)' },
+                    { type: 7, name: 'learn_from', description: 'Only learn from this channel (pick more in the dashboard)', channel_types: remix.CHANNEL_TYPES },
+                    { type: 5, name: 'learn_everywhere', description: 'Learn from every channel @everyone can see, except age-restricted ones (the default)' },
+                ],
+                default_member_permissions: MANAGE_GUILD,
+            },
+            async execute(interaction) {
+                const { options, guild } = interaction;
+                const deny = (text) => interaction.reply({ content: fail(text), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+                const channel = options.getChannel('channel');
+                const learnFrom = options.getChannel('learn_from');
+                const everywhere = options.getBoolean('learn_everywhere');
+                const everyMinutes = options.getInteger('every_minutes');
+                const me = guild.members.me;
+
+                if (!channel && !(await remix.store.get(guild.id)).talkChannels.length) return deny('Pick the `channel` I should talk in.');
+                if (learnFrom && everywhere) return deny('Pick either `learn_from` or `learn_everywhere`, not both.');
+                if (everyMinutes && everyMinutes < remix.EVERY_MINUTES.min) return deny(`\`every_minutes\` has to be 0 or at least ${remix.EVERY_MINUTES.min}.`);
+                if (channel && !channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) {
+                    return deny(`I need the \`View Channel\` and \`Send Messages\` permissions in ${channel}.`);
+                }
+                if (learnFrom && !learnFrom.permissionsFor(me)?.has(PermissionFlagsBits.ViewChannel)) return deny(`I can't see ${learnFrom}.`);
+
+                const changes = { enabled: true };
+                if (channel) changes.talkChannels = [channel.id];
+                if (learnFrom) changes.channels = [learnFrom.id];
+                else if (everywhere) changes.channels = [];
+                if (everyMinutes !== null) changes.everyMinutes = everyMinutes;
+                for (const [key, value] of [
+                    ['replyChance', options.getInteger('reply_chance')],
+                    ['replyToReplies', options.getBoolean('reply_back')],
+                    ['dialogues', options.getBoolean('dialogues')],
+                ]) if (value !== null) changes[key] = value;
+
+                await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                const config = await remix.configure(guild, changes);
+                const list = (ids) => ids.map((id) => `<#${id}>`).join(', ');
+                const talks = [
+                    config.replyChance ? `reply to ${config.replyChance}% of messages` : null,
+                    config.replyToReplies ? 'answer when someone replies to me' : null,
+                    config.everyMinutes ? `post every ${config.everyMinutes} minutes while people are chatting` : null,
+                ].filter(Boolean);
+                return interaction.editReply({
+                    content: ok(`Remix is on in ${list(config.talkChannels)}. ${talks.length ? `I'll ${talks.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'Every way of talking is off, so I\'ll only learn.'}`) +
+                        `\nI'm learning from new messages ${config.channels.length ? `in ${list(config.channels)}` : 'there and in every channel @everyone can see, except age-restricted ones'}, and I start talking once I have ${remix.MIN_MESSAGES}.` +
+                        `\n-# Tell your members it's on: I keep the last ${remix.MAX_MESSAGES.toLocaleString('en-US')} messages, and anyone can use \`/remix optout\`. Words from a channel I learn from can show up anywhere I talk.`,
+                    allowedMentions: { parse: [] },
+                });
+            },
+        },
         {
             name: 'socialembeds',
             description: 'Reply to X, Instagram, TikTok and sandbox links with the post text, photos and videos',
