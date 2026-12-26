@@ -254,12 +254,12 @@ defineSection({
 
 defineSection({
     id: 'trap',
-    label: 'Trap channel',
-    description: 'A honeypot channel: anyone who posts in it is banned, unless they have an exempt role. Create it with the setuptrap command.',
+    label: 'Honeypot',
+    description: 'Anyone who posts in the honeypot channel is banned, unless they have an exempt role. Create it with the honeytrap setup command.',
     fields: [
-        { key: 'channelId', type: 'channel', label: 'Trap channel', default: null, readOnly: true },
+        { key: 'channelId', type: 'channel', label: 'Honeypot channel', default: null, readOnly: true },
         { key: 'exemptRoles', type: 'roles', label: 'Roles that can post without being banned', default: [], maxItems: 25 },
-        { key: 'banCount', type: 'number', label: 'People banned by the trap', default: 0, readOnly: true },
+        { key: 'banCount', type: 'number', label: 'People banned by the honeypot', default: 0, readOnly: true },
     ],
     load: async (guildId) => {
         const config = await trap.readGuildConfig(guildId);

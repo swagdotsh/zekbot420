@@ -113,6 +113,7 @@ const PREFIX = [
     ['`,seen @user`', 'When someone last sent a message or was in voice here.'],
     ['`,oldest` / `,youngest`', 'The oldest and newest Discord accounts in the server. Add a number to show more.'],
     ['`,userinfo @user`', 'Account age, join date, roles and more (also `,ui` and `,whois`).'],
+    ['`,honeytrap setup`', 'Make a honeypot channel that bans compromised accounts when they post in it (also `,trap`). `,honeytrap remove` turns it off and `,honeytrap stats` shows how many it caught.'],
     ['`,choose a, b`', 'Pick one for you. Split choices with commas, `|` or "or".'],
     ['`,compress` / `,ocr` / `,transcribe`', 'Work on an attached file, the message you reply to, a link, or the last image or video in the channel.'],
     ['`,vcinfo`', 'Who owns your VoiceMaster VC and how it\'s set up.'],

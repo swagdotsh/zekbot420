@@ -258,7 +258,7 @@ Both answer with the same object as `GET`. Like `/jail`, you can't jail yourself
 | `boostPerks` | Roles boosters get. Adding a role gives it to current boosters, removing one takes it back from those who got it from boosting | Manage Server |
 | `downloads` | Whether members can download videos with `/download` (off by default) | Manage Server |
 | `modlog` | The mod log channel | Administrator |
-| `trap` | Roles that can post in the trap channel without being banned. The channel and ban count are read only | Manage Server |
+| `trap` | Roles that can post in the honeypot channel without being banned. The channel and ban count are read only | Manage Server |
 | `leveling` | On or off, level-up channel, XP per message (5-45, like `/setup leveling`), leaderboard and level roles (`roles` is a `list` of `{ level, roleId }`). Turning it off keeps XP and level roles but resets the other settings | Manage Server |
 | `starboard` | Channel (empty turns it off), reactions needed, self-stars and the emoji | Manage Server |
 | `birthdays` | The announcement channel and birthday role | Manage Server and Manage Roles |
