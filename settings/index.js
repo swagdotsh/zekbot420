@@ -763,6 +763,7 @@ defineSection({
             maxItems: remix.MAX_TALK_CHANNELS, channelTypes: remix.TALK_CHANNEL_TYPES,
         },
         { key: 'replyChance', type: 'number', label: 'Percent of messages it replies to there', default: 10, min: 0, max: 100, integer: true },
+        { key: 'reactChance', type: 'number', label: 'Percent of messages it reacts to there, with emojis people use in the server (0 = never)', default: 5, min: 0, max: 100, integer: true },
         { key: 'replyToReplies', type: 'boolean', label: 'Always answer when someone mentions it or replies to one of its messages', default: true },
         {
             key: 'everyMinutes', type: 'number', label: `Also post every this many minutes while people are chatting (0 = never, or at least ${remix.EVERY_MINUTES.min})`,
@@ -779,7 +780,7 @@ defineSection({
     validate: (values) => (values.enabled && !values.talkChannels.length ? { message: 'Pick at least one channel for remix to talk in.', field: 'talkChannels' } : null),
     load: async (guildId) => {
         const config = await remix.store.get(guildId);
-        const settings = Object.fromEntries(['enabled', 'talkChannels', 'replyChance', 'replyToReplies', 'everyMinutes', 'images', 'channels'].map((key) => [key, config[key]]));
+        const settings = Object.fromEntries(['enabled', 'talkChannels', 'replyChance', 'reactChance', 'replyToReplies', 'everyMinutes', 'images', 'channels'].map((key) => [key, config[key]]));
         return { ...settings, learned: config.enabled ? await remix.countMessages(guildId) : 0 };
     },
     save: async (guildId, values, { guild }) => {

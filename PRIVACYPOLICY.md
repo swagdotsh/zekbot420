@@ -37,9 +37,10 @@ Remix is off unless someone with the Manage Server permission turns it on for th
 
 - Up to the last 5,000 messages are kept per server. Links and mentions are removed, and messages that look like they contain an email address or phone number are skipped.
 - Unless the server turns image captions off, the message, author and channel IDs of up to the last 500 messages with an image or GIF are kept too. The images themselves aren't stored: when zekbot420 captions one, it downloads it from Discord again and posts the edited copy in a channel Remix talks in.
+- Unless the server turns reactions off, the emojis used in up to the last 2,000 messages that have them are kept with the message, author and channel IDs, so zekbot420 can react to messages with emojis the server uses.
 - Deleting a message in Discord while the bot is online removes it here too. Captioned copies that were already posted stay until someone deletes them.
 - Anyone can use `/remix optout` to stop their messages being used and delete the ones already stored in that server.
-- Turning Remix off, or removing the bot from the server, deletes every stored message and image reference.
+- Turning Remix off, or removing the bot from the server, deletes every stored message, image reference and emoji.
 - Nothing is sent to an outside service or shared with other servers.
 
 ### e) Counting

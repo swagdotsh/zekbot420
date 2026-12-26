@@ -6,9 +6,12 @@ const { guildFile } = require('./paths');
 const { getPrefix } = require('./prefix');
 const { CALL_NAMES } = require('./socialEmbeds');
 const remixImages = require('./remixImages');
+const remixEmojis = require('./remixEmojis');
 
 const MAX_MESSAGES = 5000;
 const MAX_IMAGES = 500;
+const MAX_EMOJI_MESSAGES = 2000;
+const MIN_EMOJI_MESSAGES = 10;
 const MIN_MESSAGES = 50;
 const MAX_TEXT = 500;
 const MAX_WORDS = 35;
@@ -17,6 +20,7 @@ const MAX_TALK_CHANNELS = 10;
 const EVERY_MINUTES = { min: 5, max: 7 * 24 * 60 };
 const MAX_RECENT = 100;
 const REPLY_GAP_MS = 3000;
+const REACT_GAP_MS = 3000;
 const IMAGE_CHANCE = 0.25;
 const IMAGE_TRIES = 3;
 const TICK_MS = 60 * 1000;
@@ -34,6 +38,7 @@ const store = createGuildStore('remix.json', () => ({
     channels: [],
     talkChannels: [],
     replyChance: 10,
+    reactChance: 5,
     replyToReplies: true,
     everyMinutes: 0,
     images: true,
@@ -43,18 +48,26 @@ const store = createGuildStore('remix.json', () => ({
 
 const corpora = new Map();
 const lastReplyAt = new Map();
+const lastReactAt = new Map();
 const lastTimedAt = new Map();
 const studying = new Map();
 let captioning = false;
 
 const corpusFile = (guildId) => guildFile(guildId, 'remixMessages.json');
 const imagesFile = (guildId) => guildFile(guildId, 'remixImages.json');
+const emojisFile = (guildId) => guildFile(guildId, 'remixEmojis.json');
+
+const emojisFromMessages = (messages) => messages
+    .map(({ id, author, channel, text }) => ({ id, author, channel, emojis: remixEmojis.findEmojis(text) }))
+    .filter((entry) => entry.emojis.length)
+    .slice(-MAX_EMOJI_MESSAGES);
 
 async function loadCorpus(guildId) {
     if (!corpora.has(guildId)) {
-        const loading = Promise.all([readJson(corpusFile(guildId), []), readJson(imagesFile(guildId), [])]).then(([messages, images]) => ({
+        const loading = Promise.all([readJson(corpusFile(guildId), []), readJson(imagesFile(guildId), []), readJson(emojisFile(guildId), null)]).then(([messages, images, emojis]) => ({
             messages: Array.isArray(messages) ? messages : [],
             images: Array.isArray(images) ? images : [],
+            emojis: Array.isArray(emojis) ? emojis : emojisFromMessages(Array.isArray(messages) ? messages : []),
             dirty: false,
             chain: null,
             usedAt: Date.now(),
@@ -78,23 +91,30 @@ function setImages(corpus, images) {
     corpus.dirty = true;
 }
 
+function setEmojis(corpus, emojis) {
+    corpus.emojis = emojis;
+    corpus.dirty = true;
+}
+
 async function removeWhere(guildId, matches) {
     const corpus = await loadCorpus(guildId);
     const messages = corpus.messages.filter(matches);
     const images = corpus.images.filter(matches);
+    const emojis = corpus.emojis.filter(matches);
     if (messages.length) {
         corpus.messages = corpus.messages.filter((entry) => !matches(entry));
         changed(corpus);
     }
     if (images.length) setImages(corpus, corpus.images.filter((entry) => !matches(entry)));
-    return new Set([...messages, ...images].map((entry) => entry.id)).size;
+    if (emojis.length) setEmojis(corpus, corpus.emojis.filter((entry) => !matches(entry)));
+    return new Set([...messages, ...images, ...emojis].map((entry) => entry.id)).size;
 }
 
 async function clearCorpus(guildId) {
     studying.delete(guildId);
     const corpus = await loadCorpus(guildId).catch(() => null);
-    if (corpus) Object.assign(corpus, { messages: [], images: [], dirty: false, chain: null });
-    for (const file of [corpusFile(guildId), imagesFile(guildId)]) await withFileLock(file, () => fs.promises.rm(file, { force: true }));
+    if (corpus) Object.assign(corpus, { messages: [], images: [], emojis: [], dirty: false, chain: null });
+    for (const file of [corpusFile(guildId), imagesFile(guildId), emojisFile(guildId)]) await withFileLock(file, () => fs.promises.rm(file, { force: true }));
 }
 
 async function flushCorpus(guildId, corpus) {
@@ -103,6 +123,7 @@ async function flushCorpus(guildId, corpus) {
     try {
         await writeJsonAtomic(corpusFile(guildId), corpus.messages);
         await writeJsonAtomic(imagesFile(guildId), corpus.images);
+        await writeJsonAtomic(emojisFile(guildId), corpus.emojis);
     } catch (error) {
         corpus.dirty = true;
         console.error(`[remix] couldn't save messages for ${guildId}:`, error.message);
@@ -223,6 +244,16 @@ async function countImages(guildId) {
     return (await loadCorpus(guildId)).images.length;
 }
 
+async function countEmojis(guildId) {
+    return (await loadCorpus(guildId)).emojis.length;
+}
+
+async function favoriteEmojis(channel, limit) {
+    const { emojis } = await loadCorpus(channel.guild.id);
+    const usable = emojis.map((entry) => ({ ...entry, emojis: entry.emojis.filter((emoji) => remixEmojis.usableEmoji(channel, emoji)) }));
+    return remixEmojis.topEmojis(usable, limit);
+}
+
 const learnableText = (message) => (message.content.startsWith(getPrefix(message.guild.id)) ? null : cleanText(message.content));
 const toEntry = (message, text) => ({ id: message.id, author: message.author.id, channel: baseChannel(message.channel).id, text });
 const hasLearnableImage = (message) => !message.content.startsWith(getPrefix(message.guild.id)) && remixImages.hasImage(message);
@@ -230,6 +261,8 @@ const toImageEntry = (message) => ({
     id: message.id, author: message.author.id, channel: baseChannel(message.channel).id,
     ...(message.channel.isThread() ? { thread: message.channel.id } : {}),
 });
+const learnableEmojis = (message) => (message.content.startsWith(getPrefix(message.guild.id)) ? [] : remixEmojis.findEmojis(message.content));
+const toEmojiEntry = (message, emojis) => ({ id: message.id, author: message.author.id, channel: baseChannel(message.channel).id, emojis });
 const byAge = (a, b) => a.id.length - b.id.length || (a.id < b.id ? -1 : 1);
 
 function learnImage(corpus, message, config) {
@@ -237,6 +270,15 @@ function learnImage(corpus, message, config) {
     const usable = config.images && hasLearnableImage(message);
     if (usable && !known) setImages(corpus, [...corpus.images, toImageEntry(message)].slice(-MAX_IMAGES));
     else if (!usable && known) setImages(corpus, corpus.images.filter((entry) => entry.id !== message.id));
+}
+
+function learnEmojis(corpus, message, config) {
+    const known = corpus.emojis.find((entry) => entry.id === message.id);
+    const emojis = config.reactChance ? learnableEmojis(message) : [];
+    if (known && emojis.join() === known.emojis.join()) return;
+    if (known && emojis.length) setEmojis(corpus, corpus.emojis.map((entry) => (entry === known ? { ...entry, emojis } : entry)));
+    else if (known) setEmojis(corpus, corpus.emojis.filter((entry) => entry !== known));
+    else if (emojis.length) setEmojis(corpus, [...corpus.emojis, toEmojiEntry(message, emojis)].slice(-MAX_EMOJI_MESSAGES));
 }
 
 async function learn(message) {
@@ -248,6 +290,7 @@ async function learn(message) {
     const config = await store.get(guildId);
     if (!allowed(config)) return false;
     learnImage(corpus, message, config);
+    learnEmojis(corpus, message, config);
 
     const index = corpus.messages.findIndex((entry) => entry.id === message.id);
     if (index !== -1) {
@@ -281,12 +324,27 @@ function addPastImages(corpus, messages, config) {
     return added.length;
 }
 
+function addPastEmojis(corpus, messages, config) {
+    const room = MAX_EMOJI_MESSAGES - corpus.emojis.length;
+    if (!config.reactChance || room <= 0) return 0;
+    const known = new Set(corpus.emojis.map((entry) => entry.id));
+    const added = messages
+        .filter((message) => !known.has(message.id))
+        .map((message) => toEmojiEntry(message, learnableEmojis(message)))
+        .filter((entry) => entry.emojis.length)
+        .sort(byAge)
+        .slice(-room);
+    if (added.length) setEmojis(corpus, [...corpus.emojis, ...added].sort(byAge));
+    return added.length;
+}
+
 async function addPast(guild, channel, page, run) {
     const corpus = await loadCorpus(guild.id);
     const config = await store.get(guild.id);
-    if (studying.get(guild.id) !== run || !config.enabled || !canLearnFrom(channel, config)) return { learned: 0, images: 0 };
+    if (studying.get(guild.id) !== run || !config.enabled || !canLearnFrom(channel, config)) return { learned: 0, images: 0, emojis: 0 };
     const usable = page.filter((message) => !message.author.bot && !message.system && !config.optedOut.includes(message.author.id));
     const images = addPastImages(corpus, usable, config);
+    const emojis = addPastEmojis(corpus, usable, config);
     const known = new Set(corpus.messages.map((entry) => entry.id));
     const entries = usable
         .filter((message) => !known.has(message.id))
@@ -294,11 +352,11 @@ async function addPast(guild, channel, page, run) {
         .filter(([, text]) => text)
         .map(([message, text]) => toEntry(message, text));
     const room = MAX_MESSAGES - corpus.messages.length;
-    if (room <= 0 || !entries.length) return { learned: 0, images };
+    if (room <= 0 || !entries.length) return { learned: 0, images, emojis };
     const added = entries.sort(byAge).slice(-room);
     corpus.messages = [...corpus.messages, ...added].sort(byAge);
     changed(corpus);
-    return { learned: added.length, images };
+    return { learned: added.length, images, emojis };
 }
 
 async function study(guild, { channel = null, limit = STUDY.default } = {}) {
@@ -313,6 +371,7 @@ async function study(guild, { channel = null, limit = STUDY.default } = {}) {
     studying.set(guild.id, run);
     let learned = 0;
     let images = 0;
+    let emojis = 0;
     let scanned = 0;
     let failed = 0;
     let queue = channels.map((c) => ({ channel: c, before: undefined }));
@@ -332,6 +391,7 @@ async function study(guild, { channel = null, limit = STUDY.default } = {}) {
                 const added = await addPast(guild, item.channel, messages, run);
                 learned += added.learned;
                 images += added.images;
+                emojis += added.emojis;
                 if (page.size === 100) next.push({ channel: item.channel, before: messages[0].id });
             }
             queue = next;
@@ -339,7 +399,7 @@ async function study(guild, { channel = null, limit = STUDY.default } = {}) {
         }
         const stopped = studying.get(guild.id) !== run;
         if (!stopped) await flushCorpus(guild.id, await loadCorpus(guild.id));
-        return { learned, images, scanned, failed, stopped, total: await countMessages(guild.id) };
+        return { learned, images, emojis, scanned, failed, stopped, total: await countMessages(guild.id) };
     } finally {
         if (studying.get(guild.id) === run) studying.delete(guild.id);
     }
@@ -472,6 +532,37 @@ async function maybeReply(message) {
     await remember(guildId, await message.reply({ content, files: image ? [image] : [], allowedMentions: { parse: [], repliedUser: false } }));
 }
 
+async function maybeReact(message) {
+    const { channel, guild } = message;
+    const config = await store.get(guild.id);
+    if (!config.enabled || !config.reactChance || !config.talkChannels.includes(baseChannel(channel)?.id)) return;
+    if (message.content.startsWith(getPrefix(guild.id)) || config.optedOut.includes(message.author.id) || readCall(message).request) return;
+    if (Math.random() * 100 >= config.reactChance) return;
+    if (Date.now() - (lastReactAt.get(channel.id) ?? 0) < REACT_GAP_MS || !remixEmojis.canReactIn(channel)) return;
+    lastReactAt.set(channel.id, Date.now());
+
+    const corpus = await loadCorpus(guild.id);
+    const entries = corpus.emojis.filter((entry) => entry.id !== message.id);
+    if (entries.length < MIN_EMOJI_MESSAGES) return;
+    const topics = topicWords(cleanText(message.content) ?? '');
+    const related = new Set(topics.size
+        ? corpus.messages.filter((entry) => [...topicWords(entry.text)].some((word) => topics.has(word))).map((entry) => entry.id)
+        : []);
+    const emoji = remixEmojis.pickEmoji(entries, related, (candidate) => remixEmojis.usableEmoji(channel, candidate));
+    if (!emoji) return;
+    try {
+        await message.react(emoji);
+    } catch (error) {
+        if (error.code === 10014) {
+            setEmojis(corpus, corpus.emojis
+                .map((entry) => ({ ...entry, emojis: entry.emojis.filter((other) => other !== emoji) }))
+                .filter((entry) => entry.emojis.length));
+        } else if (![10008, 90001].includes(error.code)) {
+            console.error(`[remix] couldn't react in ${channel.id}:`, error.message);
+        }
+    }
+}
+
 async function postTimed(client, now = Date.now()) {
     for (const [guildId, raw] of Object.entries(await store.all())) {
         const guild = client.guilds.cache.get(guildId);
@@ -502,14 +593,20 @@ async function postTimed(client, now = Date.now()) {
 async function handleRemixMessage(message) {
     if (!message.guild || message.author.bot || message.system) return;
     await learn(message);
-    if (message.content) await maybeReply(message);
+    await Promise.all([message.content ? maybeReply(message) : null, maybeReact(message)]);
 }
 
 async function configure(guild, changes) {
+    const before = await store.get(guild.id);
     const config = await store.update(guild.id, (data) => { Object.assign(data, changes); });
     if (!config.enabled) await clearCorpus(guild.id);
     else if ('channels' in changes || 'talkChannels' in changes) await removeWhere(guild.id, (entry) => !canLearnFrom(guild.channels.cache.get(entry.channel), config));
     if (config.enabled && !config.images) setImages(await loadCorpus(guild.id), []);
+    if (config.enabled && !config.reactChance) setEmojis(await loadCorpus(guild.id), []);
+    else if (config.enabled && !before.reactChance) {
+        const corpus = await loadCorpus(guild.id);
+        setEmojis(corpus, emojisFromMessages(corpus.messages));
+    }
     return config;
 }
 
@@ -544,8 +641,8 @@ function registerRemixEvents(client) {
         if (!message.guild || message.partial || message.author?.bot || message.system) return;
         store.get(message.guild.id).then(async (config) => {
             if (!config.enabled) return;
-            const { messages, images } = await loadCorpus(message.guild.id);
-            if ([...messages, ...images].some((entry) => entry.id === message.id)) await learn(message);
+            const { messages, images, emojis } = await loadCorpus(message.guild.id);
+            if ([...messages, ...images, ...emojis].some((entry) => entry.id === message.id)) await learn(message);
         }).catch(report);
     });
     client.on('guildDelete', (guild) => {
@@ -564,6 +661,8 @@ function registerRemixEvents(client) {
 module.exports = {
     MAX_MESSAGES,
     MAX_IMAGES,
+    MAX_EMOJI_MESSAGES,
+    MIN_EMOJI_MESSAGES,
     MIN_MESSAGES,
     MAX_CHANNELS,
     MAX_TALK_CHANNELS,
@@ -586,6 +685,8 @@ module.exports = {
     getChain,
     countMessages,
     countImages,
+    countEmojis,
+    favoriteEmojis,
     configure,
     clearCorpus,
     setOptOut,
