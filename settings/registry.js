@@ -164,7 +164,12 @@ function savedIds(field, value) {
 function dropDeleted(guild, field, value, saved) {
     const gone = (type, id) => id && saved.has(id) && !guild[ID_CACHES[type]].cache.has(id);
     if (['roles', 'channels'].includes(field.type)) return value.filter((id) => !gone(field.type, id));
-    if (field.type === 'list') return value.filter((item) => !field.fields.some((sub) => ID_CACHES[sub.type] && gone(sub.type, item[sub.key])));
+    if (field.type === 'list') {
+        const goneIn = (item, sub) => ID_CACHES[sub.type] && gone(sub.type, item[sub.key]);
+        return value
+            .filter((item) => !field.fields.some((sub) => sub.required && goneIn(item, sub)))
+            .map((item) => Object.fromEntries(Object.entries(item).map(([key, id]) => [key, goneIn(item, field.fields.find((sub) => sub.key === key)) ? null : id])));
+    }
     return value;
 }
 

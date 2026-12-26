@@ -82,7 +82,7 @@ Every command, with its options and permissions, is in [COMMANDS.md](COMMANDS.md
 - Remix: learns how your server talks and joins in with made-up messages and captioned images (opt-in)
 - Anonymous confessions
 - Bump reminders
-- Twitch live alerts with an optional role ping
+- Twitch, YouTube and SoundCloud alerts for streams, videos and tracks, with custom messages and an optional role ping
 
 ### Games
 - Guess the flag
@@ -204,6 +204,8 @@ DISCORD_CLIENT_SECRET=
 # Optional: Twitch app keys from dev.twitch.tv/console, for /alerts and /social twitch
 TWITCH_CLIENT_ID=
 TWITCH_CLIENT_SECRET=
+# Optional: a YouTube Data API v3 key, for YouTube stream alerts (video alerts work without it)
+YOUTUBE_API_KEY=
 # Optional: a sandbox app token for /social sandbox (raises the limit from 120 to 600 lookups a minute)
 SANDBOX_API_TOKEN=
 # Optional: a GitHub token for /social github (raises the limit from 60 to 5000 lookups an hour)
@@ -286,7 +288,9 @@ Some features store data locally (for example: warnings/modlog/last.fm configura
 - `reactionRoles.js` / `colorRoles.js` — reaction roles and the color role panel (`data/reactionRoles.json`, `data/colorRoles.json`)
 - `streaks.js` — daily message streaks (`data/streaks.json`)
 - `counting.js` — the counting channel (`data/counting.json`)
-- `alerts.js` — Twitch live alerts, checked every minute (Postgres)
+- `alerts.js` — Twitch, YouTube and SoundCloud alerts (Postgres)
+- `social/youtube.js` — YouTube channel lookups, video feeds and live checks for alerts
+- `social/soundcloud.js` — SoundCloud artist lookups and new tracks for alerts, with yt-dlp
 - `remix.js` — opt-in Markov chain chatter (settings in `data/remix.json`, learned messages in `data/<server>/remixMessages.json`, where images were sent in `remixImages.json`)
 - `remixImages.js` — finds and captions the images Remix reuses, with esmBot
 - `tmdb.js` — movie and TV lookups

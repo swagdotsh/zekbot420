@@ -848,4 +848,59 @@ defineSection({
     }),
 });
 
+const alerts = require('../alerts');
+defineSection({
+    id: 'alerts',
+    label: 'Creator alerts',
+    description: `Post in a channel when a creator goes live on Twitch or YouTube, or posts a YouTube video or SoundCloud track. Placeholders: ${alerts.PLACEHOLDERS}. To ping @everyone, use /alerts add.`,
+    fields: [
+        {
+            key: 'alerts', type: 'list', label: 'Creators', default: [], maxItems: alerts.MAX_ALERTS,
+            fields: [
+                {
+                    key: 'type', type: 'enum', label: 'What to post about', required: true, default: 'twitch',
+                    options: Object.entries(alerts.TYPES).map(([value, { label }]) => ({ value, label })),
+                },
+                { key: 'creator', type: 'string', label: 'Twitch username, YouTube @handle, SoundCloud name, or a link', required: true, maxLength: 100 },
+                { key: 'channelId', type: 'channel', label: 'Channel to post in', required: true, botNeeds: alerts.NEEDS },
+                { key: 'roleId', type: 'role', label: 'Role to ping (empty = nobody)', default: null },
+                { key: 'message', type: 'text', label: 'Message (empty = the default one)', default: null, maxLength: alerts.MAX_MESSAGE_LENGTH },
+                { key: 'embed', type: 'boolean', label: 'Show the title and preview picture', default: true },
+            ],
+        },
+    ],
+    validate: (_values, { guild, actor, before, changes }) => {
+        for (const item of changes.alerts ?? []) {
+            const creator = alerts.TYPES[item.type].parse(item.creator);
+            if (!creator) return { message: `"${item.creator}" doesn't work for ${alerts.TYPES[item.type].label}. Use a Twitch username, YouTube @handle, SoundCloud name, or a link.`, field: 'alerts' };
+            const saved = before.alerts.find((alert) => alert.type === item.type && alert.creator === creator);
+            if (!guild || !item.roleId || (saved?.roleId === item.roleId && saved.channelId === item.channelId)) continue;
+            const channel = guild.channels.cache.get(item.channelId);
+            const problem = alerts.pingProblem(channel, guild.roles.cache.get(item.roleId), guild.members.cache.get(actor.id));
+            if (problem === 'member') return { message: `You need Mention Everyone in #${channel.name} to have me ping that role.`, field: 'alerts' };
+            if (problem === 'bot') return { message: `I can't ping that role in #${channel.name}. Give me Mention Everyone there, or turn on "Allow anyone to @mention this role" in Server Settings > Roles.`, field: 'alerts' };
+        }
+        return null;
+    },
+    load: async (guildId) => ({
+        alerts: (await alerts.listAlerts(guildId)).map((alert) => ({
+            type: alert.platform,
+            creator: alert.creator_login,
+            channelId: alert.channel_id,
+            roleId: alert.role_id,
+            message: alert.message,
+            embed: alert.show_embed,
+        })),
+    }),
+    save: async (guildId, values) => {
+        if (!values.alerts) return;
+        const items = values.alerts.map(({ embed, ...item }) => ({ ...item, showEmbed: embed }));
+        const result = await alerts.replaceAlerts(guildId, items).catch((error) => {
+            if (alerts.isSetupError(error)) return { error: error.message.replaceAll('`', '') };
+            throw error;
+        });
+        if (result.error) throw new registry.SettingsError(result.error, 'alerts');
+    },
+});
+
 module.exports = registry;

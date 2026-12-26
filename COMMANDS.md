@@ -18,7 +18,7 @@ Every slash command added on the `features/new-commands` branch, grouped by feat
 - [Music](#music)
 - [Movies and TV](#movies-and-tv)
 - [Social profiles](#social-profiles)
-- [Stream alerts](#stream-alerts)
+- [Creator alerts](#creator-alerts)
 - [Video downloads](#video-downloads)
 - [Images](#images)
 - [Transcribing](#transcribing)
@@ -2073,21 +2073,35 @@ A subreddit and what's hot in it
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
 
-## Stream alerts
+## Creator alerts
 
-Posts in a channel when a Twitch streamer goes live, usually within a couple of minutes. Each server can have up to 25 alerts. Needs `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in the bot's `.env`.
+Posts in a channel when someone goes live on Twitch or YouTube, or posts a YouTube video (Shorts aren't included) or SoundCloud track. Twitch is checked every minute, YouTube every 5 and SoundCloud every 15, but YouTube's feeds can be about 15 minutes behind. Each server can have up to 25 alerts, and each one can have its own message, set with `/alerts message` or in the dashboard. Placeholders like `{creator}`, `{title}` and `{link}` are filled in (`{category}` is the Twitch category or SoundCloud genre); the role is pinged at the start unless the message has `{role}` somewhere else. Twitch needs `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in the bot's `.env`, and YouTube streams need `YOUTUBE_API_KEY`. YouTube videos and SoundCloud work without a key, but SoundCloud needs `yt-dlp`.
 
 ### /alerts
 
-Post in a channel when a Twitch streamer goes live
+Post in a channel when a creator goes live, or posts a YouTube video or SoundCloud track
 
 #### `/alerts add`
 
 Add an alert, or change the channel and role of one you have
 
-- `streamer` (required, text): Twitch username or channel link
+- `type` (required, text, one of: Twitch streams, YouTube videos, YouTube streams, SoundCloud tracks): What to post about
+- `creator` (required, text): Twitch username, YouTube @handle, SoundCloud name, or a link
 - `channel` (required, channel): Where to post
 - `role` (optional, role): A role to ping (default: nobody)
+- `message` (optional, text): What to say. {creator} {title} {category} {link} {role} {server}
+- `embed` (optional, true/false): Show the title and preview picture (default: yes)
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/alerts message`
+
+Change or preview what an alert says
+
+- `creator` (required, text, suggests as you type): The creator whose alert to change
+- `text` (optional, text): What to say. {creator} {title} {category} {link} {role} {server}
+- `embed` (optional, true/false): Show the title and preview picture
+- `reset` (optional, true/false): Go back to the default message
 
 <sub>Needs Manage Server - Works in servers</sub>
 
@@ -2095,7 +2109,7 @@ Add an alert, or change the channel and role of one you have
 
 Remove an alert
 
-- `streamer` (required, text, suggests as you type): The streamer to stop posting about
+- `creator` (required, text, suggests as you type): The creator to stop posting about
 
 <sub>Needs Manage Server - Works in servers</sub>
 
