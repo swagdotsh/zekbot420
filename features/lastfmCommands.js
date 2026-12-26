@@ -32,12 +32,12 @@ function prefixCommand({ name, aliases, parse, missingUser, run }) {
     };
 }
 
-const failure = (what) => `Couldn’t fetch ${what} right now—try again in a moment.`;
+const failure = (what) => `Couldn't fetch ${what} right now. Try again in a moment.`;
 
 function topSlash(kind) {
     return slashCommand({
         name: `top${kind}s`,
-        description: `Show a last.fm user’s top ${kind}s`,
+        description: `Show a last.fm user's top ${kind}s`,
         options: (b) => b.addStringOption(usernameOption).addStringOption((opt) => opt
             .setName('period')
             .setDescription('Time period')

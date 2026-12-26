@@ -5,6 +5,7 @@ const {
     MessageFlags
 } = require('discord.js');
 const { getLeaderboard, getConfig } = require('../../leveling');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -18,7 +19,7 @@ module.exports = {
 
         if (!config?.lb_enabled) {
             return interaction.reply({
-                content: 'The leaderboard is disabled in this server.',
+                content: fail('The leaderboard is disabled in this server.'),
                 flags: MessageFlags.Ephemeral
             });
         }
@@ -27,7 +28,7 @@ module.exports = {
 
         if (!rows.length) {
             return interaction.reply({
-                content: 'No one has earned XP yet.',
+                content: fail('No one has earned XP yet.'),
                 flags: MessageFlags.Ephemeral
             });
         }

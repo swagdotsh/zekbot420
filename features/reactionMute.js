@@ -2,7 +2,7 @@ const fs = require('fs');
 const { PermissionFlagsBits, EmbedBuilder } = require('discord.js');
 const { readJson, writeJsonAtomic } = require('../jsonStore');
 const { guildFile } = require('../paths');
-const { fail } = require('../ui');
+const { EMOJI, fail, ok } = require('../ui');
 
 const ROLE_NAME = 'Reaction Muted';
 const SMIRK = '<:smirk2:1498272372539785286>';
@@ -74,7 +74,7 @@ async function mute({ guild, member, moderator, target, reason, setupHint }) {
             byLabel: 'Muted By', atLabel: 'Muted At', moderator, reason, role, guild,
         });
         await target.send({ embeds: [embed] }).catch(() => null);
-        return { content: `**:timeout: Reaction muted ${target.user.tag}**\n-# Reason: ${reason}` };
+        return { content: `${EMOJI.timeout} **Reaction muted ${target.user.tag}**\n-# Reason: ${reason}` };
     } catch (err) {
         console.error('reactionmute error:', err);
         return { error: 'There was an error applying the reaction mute.' };
@@ -179,7 +179,7 @@ async function teardown({ guild, moderator }) {
     }
 
     await fs.promises.rm(configPath(guild.id), { force: true });
-    return { content: 'Reaction mute is off.' };
+    return { content: ok('Reaction mute is off.') };
 }
 
 module.exports = { configPath, readConfig, mute, unmute, existingSetup, setup, teardown };

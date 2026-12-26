@@ -14,6 +14,7 @@ const {
     getUploadTrack,
     getSpotifyTracks,
 } = require('../../musicSources');
+const { fail } = require('../../ui');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 
@@ -114,7 +115,7 @@ module.exports = {
 
     async execute(message, args, forcedSource) {
         const parsed = parseArgs(args, forcedSource);
-        if (parsed.error) return message.reply(parsed.error);
+        if (parsed.error) return message.reply(fail(parsed.error));
 
         let { source, query } = parsed;
         const hasAttachment = message.attachments.size > 0;
@@ -150,7 +151,7 @@ module.exports = {
 
         try {
             const found = await findTracks(message, source, query, isDefaultSearch);
-            if (found.error) return status.edit(found.error);
+            if (found.error) return status.edit(fail(found.error));
 
             if (!found.tracks.length) {
                 return status.edit(`Every track there is longer than **${formatDuration(MAX_TRACK_DURATION_SEC)}**, so there's nothing to queue. ${SMIRK}`);
@@ -204,7 +205,7 @@ module.exports = {
             console.error(`,play (${source}) failed:`, err);
 
             if (err?.code === 'ENOENT') {
-                return status.edit('Could not find `yt-dlp` or `ffmpeg`. Install them or set `YTDLP_PATH` / `FFMPEG_PATH` in your `.env`.');
+                return status.edit(fail('Could not find `yt-dlp` or `ffmpeg`. Install them or set `YTDLP_PATH` / `FFMPEG_PATH` in your `.env`.'));
             }
 
             return status.edit(spotifyErrorText(err) ?? `I couldn't play that. ${SMIRK}\n-# Check console logs.`);

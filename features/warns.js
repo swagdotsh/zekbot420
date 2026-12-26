@@ -48,7 +48,7 @@ async function addWarn({ client, guild, target, moderator, reason }) {
         .setTimestamp());
 
     await logWarn(client, guild, target.user, moderator, reason, count);
-    return `👍 **Warned ${target.user.tag} for**: *${reason}*\n-# ${target.user.tag} is on ${count} warn(s).`;
+    return `👍 **Warned ${target.user.tag} for**: *${reason}*\n-# ${target.user.tag} is on ${count} warning${count === 1 ? '' : 's'}.`;
 }
 
 async function removeWarns({ client, guild, target, moderator, warnId = null, amount = 1, note = '' }) {
@@ -96,7 +96,7 @@ async function removeWarns({ client, guild, target, moderator, warnId = null, am
     await logUnwarn(client, guild, target.user, moderator, removedCount, newCount, note || null, modeLabel);
 
     const label = warnId != null ? `warn **#${warnId}**` : `**${removedCount}** warning(s)`;
-    return { content: `👍 Removed ${label} from **${target.user.tag}**.\n-# ${target.user.tag} is at **${newCount}** warning(s).` };
+    return { content: `👍 Removed ${label} from **${target.user.tag}**.\n-# ${target.user.tag} is at **${newCount}** warning${newCount === 1 ? '' : 's'}.` };
 }
 
 async function warningsReply(guild, user) {

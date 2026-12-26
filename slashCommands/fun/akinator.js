@@ -115,7 +115,7 @@ module.exports = {
                     if (action === 'right' || action === 'wrong') {
                         collector.stop('finished');
                         const embed = EmbedBuilder.from(i.message.embeds[0]).setFooter({
-                            text: action === 'right' ? 'Great! I guessed right once again. 🧞' : 'You beat me! Play again with /akinator.',
+                            text: action === 'right' ? 'Great! I guessed right once again. 🧞' : 'You beat me! Play again with /game akinator.',
                         });
                         return i.update({ embeds: [embed], components: [] });
                     }

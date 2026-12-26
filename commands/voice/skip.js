@@ -1,4 +1,5 @@
 const { skipCurrent, voiceChannelBlocker } = require('../../musicPlayer');
+const { fail } = require('../../ui');
 
 function getTrackName(track) {
     if (!track) return 'track';
@@ -12,7 +13,7 @@ module.exports = {
     async execute(message) {
         const session = message.client.voiceSessions?.get(message.guild.id);
         if (!session || !session.current) {
-            return message.reply('Nothing is currently playing to skip.');
+            return message.reply(fail('Nothing is currently playing to skip.'));
         }
         const blocked = voiceChannelBlocker(message.member, session);
         if (blocked) return message.reply(blocked);

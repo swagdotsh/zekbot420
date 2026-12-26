@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits, InteractionContextType, MessageFlags } = require('discord.js');
 const { setupJail } = require('../../../features/jail');
+const { fail } = require('../../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -15,6 +16,6 @@ module.exports = {
             guild: interaction.guild,
             manageHint: 'Use `/jail` and `/jail remove`, or `/disable jail` to remove it.',
         });
-        return interaction.editReply(result.error ?? result);
+        return interaction.editReply(result.error ? fail(result.error) : result);
     },
 };

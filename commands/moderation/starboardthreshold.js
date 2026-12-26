@@ -1,6 +1,7 @@
 const { currentPrefix } = require('../../prefix');
 const { PermissionFlagsBits } = require('discord.js');
 const { updateConfig } = require('../../starboardHandler');
+const { ok } = require('../../ui');
 
 module.exports = {
     name: 'starboardthreshold',
@@ -20,6 +21,6 @@ module.exports = {
             config.threshold = threshold;
         });
 
-        return message.reply(`Starboard threshold set to ${threshold} star${threshold === 1 ? '' : 's'}.`);
+        return message.reply(ok(`Starboard threshold set to ${threshold} star${threshold === 1 ? '' : 's'}.`));
     },
 };

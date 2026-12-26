@@ -1,5 +1,6 @@
 const {
     SlashCommandBuilder,
+    InteractionContextType,
     PermissionFlagsBits,
     MessageFlags
 } = require('discord.js');
@@ -7,19 +8,19 @@ const {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('role')
-        .setDescription('Add or remove a role from a user.')
-        .setDMPermission(false)
+        .setDescription('Add or remove a role from a user')
+        .setContexts(InteractionContextType.Guild)
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
         .addUserOption(option =>
             option
                 .setName('user')
-                .setDescription('The user to give or remove the role from.')
+                .setDescription('The user to give or remove the role from')
                 .setRequired(true)
         )
         .addRoleOption(option =>
             option
                 .setName('role')
-                .setDescription('The role to give or remove.')
+                .setDescription('The role to give or remove')
                 .setRequired(true)
         ),
 

@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../../prefix');
 const { setBirthday } = require('../../../features/birthdays');
+const { fail } = require('../../../ui');
 
 module.exports = {
     name: 'setbirthday',
@@ -25,6 +26,6 @@ module.exports = {
             timezoneInput: args[1],
             timezoneHelp: `\n${tzHelp}`,
         });
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };

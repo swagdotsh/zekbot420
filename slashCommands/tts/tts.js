@@ -16,6 +16,7 @@ const {
     findVoice,
     formatVoiceList
 } = require('../../ttsHandler');
+const { ok, fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -113,7 +114,7 @@ module.exports = {
 
                 if (!interaction.options.getBoolean('enabled')) {
                     await setTtsChannel(interaction.guild.id, null);
-                    return interaction.reply({ content: 'Removed the TTS channel. Only VC chats will be read now.', flags: MessageFlags.Ephemeral });
+                    return interaction.reply({ content: ok('Removed the TTS channel. Only VC chats will be read now.'), flags: MessageFlags.Ephemeral });
                 }
 
                 const channel = interaction.options.getChannel('channel') || interaction.channel;
@@ -122,7 +123,7 @@ module.exports = {
                 }
 
                 await setTtsChannel(interaction.guild.id, channel.id);
-                return interaction.reply({ content: `TTS channel set to <#${channel.id}>. VC chats still work too.`, flags: MessageFlags.Ephemeral });
+                return interaction.reply({ content: ok(`TTS channel set to <#${channel.id}>. VC chats still work too.`), flags: MessageFlags.Ephemeral });
             }
 
             if (sub === 'voicelist') {
@@ -140,11 +141,11 @@ module.exports = {
 
                 const voice = await findVoice(name);
                 if (!voice) {
-                    return interaction.reply({ content: `No voice called **${name}**. Use \`/tts voicelist\` to see them.`, flags: MessageFlags.Ephemeral });
+                    return interaction.reply({ content: fail(`No voice called **${name}**. Use \`/tts voicelist\` to see them.`), flags: MessageFlags.Ephemeral });
                 }
 
                 await setUserVoice(interaction.user.id, voice);
-                return interaction.reply({ content: `Your TTS voice is now **${voice}**.`, flags: MessageFlags.Ephemeral });
+                return interaction.reply({ content: ok(`Your TTS voice is now **${voice}**.`), flags: MessageFlags.Ephemeral });
             }
         } catch (err) {
             console.error(`/tts ${sub} failed:`, err);

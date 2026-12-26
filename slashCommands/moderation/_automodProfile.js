@@ -5,6 +5,8 @@ const {
     MessageFlags
 } = require('discord.js');
 
+const { ok, fail } = require('../../ui');
+
 const WORDS_RULE_NAME = 'zekbot420 AutoMod Keywords';
 const PROFILE_RULE_NAME = 'zekbot420 AutoMod Profile Filter';
 
@@ -26,7 +28,7 @@ module.exports = {
 
             if (!keywords.length) {
                 return interaction.editReply(
-                    'Set up your blocked words first with `/automod words`, then run `/automod profile`.'
+                    fail('Set up your blocked words first with `/automod words`, then run `/automod profile`.')
                 );
             }
 
@@ -49,7 +51,7 @@ module.exports = {
             }
 
             return interaction.editReply(
-                `Profile filtering is enabled with the ${keywords.length} word${keywords.length === 1 ? '' : 's'} or phrase${keywords.length === 1 ? '' : 's'} from /automod words.`
+                ok(`Profile filtering is enabled with the ${keywords.length} word${keywords.length === 1 ? '' : 's'} or phrase${keywords.length === 1 ? '' : 's'} from \`/automod words\`.`)
             );
         } catch (error) {
             console.error('Failed to enable AutoMod profile filter:', error);

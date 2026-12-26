@@ -4,7 +4,7 @@ const {
     SlashCommandBuilder,
     MessageFlags
 } = require('discord.js');
-const { ok, fail } = require('../../ui');
+const { ok } = require('../../ui');
 const { updateConfig } = require('../../starboardHandler');
 
 module.exports = {

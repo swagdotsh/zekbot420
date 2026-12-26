@@ -3,7 +3,7 @@ const { SlashCommandBuilder } = require('discord.js');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('avatar')
-        .setDescription('Show a user’s avatar')
+        .setDescription('Show a user\'s avatar')
         .addUserOption((opt) =>
             opt
                 .setName('user')

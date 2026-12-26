@@ -1,5 +1,6 @@
 const { R6Client } = require('r6-data.js');
 const { EmbedBuilder } = require('discord.js');
+const { fail } = require('../ui');
 
 const r6 = new R6Client({ apiKey: process.env.R6DATA_API_KEY });
 
@@ -35,7 +36,7 @@ async function r6StatsReply(username, platform = 'pc') {
         const account = profile?.account ?? {};
         const ranked = boardStats(profile, 'ranked');
         const src = ranked ?? boardStats(profile, 'casual');
-        if (!src) return `No stats found for **${username}**.`;
+        if (!src) return fail(`No stats found for **${username}**.`);
 
         const totalMatches = src.wins + src.losses + (src.abandons ?? src.abandon ?? 0);
         const kd = src.deaths > 0 ? (src.kills / src.deaths).toFixed(2) : src.kills.toString();
@@ -61,8 +62,8 @@ async function r6StatsReply(username, platform = 'pc') {
         return { content: '', embeds: [embed] };
     } catch (err) {
         console.error(err);
-        if (err?.message?.includes('not found') || err?.status === 404) return `Player **${username}** not found.`;
-        return 'Failed to fetch stats. Try again later.';
+        if (err?.message?.includes('not found') || err?.status === 404) return fail(`Player **${username}** not found.`);
+        return fail('Failed to fetch stats. Try again later.');
     }
 }
 

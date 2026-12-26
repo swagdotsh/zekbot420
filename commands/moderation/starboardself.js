@@ -1,6 +1,7 @@
 const { currentPrefix } = require('../../prefix');
 const { PermissionFlagsBits } = require('discord.js');
 const { updateConfig } = require('../../starboardHandler');
+const { ok } = require('../../ui');
 
 module.exports = {
     name: 'starboardself',
@@ -21,6 +22,6 @@ module.exports = {
             config.allowSelf = allowSelf;
         });
 
-        return message.reply(`Self-stars are now ${allowSelf ? 'allowed' : 'not counted'} for the starboard.`);
+        return message.reply(ok(`Self-stars are now ${allowSelf ? 'allowed' : 'not counted'} for the starboard.`));
     },
 };

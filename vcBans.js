@@ -3,6 +3,8 @@ const { createGuildStore } = require('./guildDataStore');
 const { createDueScheduler, notifyDue } = require('./dueScheduler');
 
 const SCHEDULER = 'vc-ban-expiry';
+const NOTICE_COOLDOWN_MS = 10 * 60 * 1000;
+const notices = new Map();
 const store = createGuildStore('vcBans.json', () => ({ bans: {} }));
 
 function activeBan(config, userId) {
@@ -29,6 +31,7 @@ async function removeVcBan(guildId, userId) {
         existed = Boolean(activeBan(data, userId));
         delete data.bans[userId];
     });
+    notices.delete(`${guildId}:${userId}`);
     return existed;
 }
 
@@ -43,6 +46,12 @@ async function enforce(member, ban) {
     if (!member.voice?.channelId) return false;
     if (!member.guild.members.me.permissions.has(PermissionFlagsBits.MoveMembers)) return false;
     await member.voice.disconnect('VC banned');
+
+    const key = `${member.guild.id}:${member.id}`;
+    const now = Date.now();
+    for (const [id, at] of notices) if (now - at >= NOTICE_COOLDOWN_MS) notices.delete(id);
+    if (notices.has(key)) return true;
+    notices.set(key, now);
 
     const until = ban.until ? ` until <t:${Math.floor(ban.until / 1000)}:f>` : '';
     const reason = ban.reason ? `\nReason: ${ban.reason}` : '';

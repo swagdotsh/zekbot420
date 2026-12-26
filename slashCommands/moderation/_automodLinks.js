@@ -6,6 +6,7 @@ const {
     MessageFlags,
 } = require('discord.js');
 const { readModlogConfig } = require('../../features/modlogConfig');
+const { ok, fail } = require('../../ui');
 
 const RULE_NAME = 'zekbot420 AutoMod Links';
 const MAX_ALLOWED = 100;
@@ -23,6 +24,10 @@ function parseAllowed(input) {
         .split(/[\s,]+/)
         .map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''))
         .filter((d) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)))];
+}
+
+function savedAllowed(rule) {
+    return (rule?.triggerMetadata?.allowList ?? []).filter((entry) => !entry.startsWith('*.')).map((entry) => entry.replace(/^\*|\*$/g, ''));
 }
 
 module.exports = {
@@ -51,13 +56,15 @@ module.exports = {
             const existing = rules.find((rule) => rule.name === RULE_NAME);
 
             if (mode === 'off') {
-                if (!existing) return interaction.editReply('The link filter is already off.');
+                if (!existing) return interaction.editReply(fail('The link filter is already off.'));
                 await existing.delete(`Link filter turned off by ${interaction.user.tag}`);
-                return interaction.editReply('The link filter is off.');
+                return interaction.editReply(ok('The link filter is off.'));
             }
 
-            const allowed = parseAllowed(interaction.options.getString('allowed'));
-            if (allowed.length > MAX_ALLOWED / 2) return interaction.editReply(`You can allow up to ${MAX_ALLOWED / 2} sites.`);
+            const allowedInput = interaction.options.getString('allowed');
+            const allowed = allowedInput === null ? savedAllowed(existing) : parseAllowed(allowedInput);
+            if (allowedInput !== null && !allowed.length) return interaction.editReply(fail('I couldn\'t find any sites in `allowed`. Write them like `youtube.com, tenor.com`.'));
+            if (allowed.length > MAX_ALLOWED / 2) return interaction.editReply(fail(`You can allow up to ${MAX_ALLOWED / 2} sites.`));
             const timeout = interaction.options.getInteger('timeout');
             const exemptRole = interaction.options.getRole('exempt_role');
             const exemptChannel = interaction.options.getChannel('exempt_channel');
@@ -66,10 +73,10 @@ module.exports = {
             if (interaction.options.getBoolean('alert')) {
                 const channelId = (await readModlogConfig(interaction.guild.id)).channelId;
                 modlog = channelId ? await interaction.guild.channels.fetch(channelId).catch(() => null) : null;
-                if (!modlog) return interaction.editReply('Alerts need a modlog channel. Set one with `/setup modlog` first.');
+                if (!modlog) return interaction.editReply(fail('Alerts need a modlog channel. Set one with `/setup modlog` first.'));
             }
             if (timeout && !interaction.guild.members.me.permissions.has('ModerateMembers')) {
-                return interaction.editReply('I need the `Timeout Members` permission to time people out.');
+                return interaction.editReply(fail('I need the `Timeout Members` permission to time people out.'));
             }
 
             const actions = [{

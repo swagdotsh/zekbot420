@@ -1,6 +1,7 @@
 const { currentPrefix } = require('../../prefix');
 const espn = require('../../espn');
 const { addFavPlayer, removeFavPlayer, getFavPlayers, setHomeGuild, MAX_FAV_PLAYERS } = require('../../nflHandler');
+const { ok, fail } = require('../../ui');
 
 const LEAGUES = {
     nfl: { label: 'NFL', example: 'Josh Allen (BUF)', team: 'BUF', emoji: '🏈', pings: 'their touchdowns and 20+ yard plays' },
@@ -79,17 +80,17 @@ module.exports = {
             const favs = await getFavPlayers(message.author.id, league);
             const fav = favs.find(f => f.athlete_name.toLowerCase() === name)
                 ?? favs.find(f => f.athlete_name.toLowerCase().includes(name));
-            if (!fav) return message.reply(`**${rest.slice(1).join(' ')}** isn't one of your ${info.label} fav players.`);
+            if (!fav) return message.reply(fail(`**${rest.slice(1).join(' ')}** isn't one of your ${info.label} fav players.`));
             await removeFavPlayer(message.author.id, fav.athlete_id, league);
-            return message.reply(`Removed **${fav.athlete_name}** from your fav players.`);
+            return message.reply(ok(`Removed **${fav.athlete_name}** from your fav players.`));
         }
 
         const { player, error } = await resolvePlayer(rest, league);
         if (error) return message.reply(error);
 
         const result = await addFavPlayer(message.author.id, player, league);
-        if (result === 'exists') return message.reply(`**${player.name}** is already one of your fav players.`);
-        if (result === 'full') return message.reply(`You can only have ${MAX_FAV_PLAYERS} ${info.label} fav players. Remove one first with \`${command} remove <name>\`.`);
+        if (result === 'exists') return message.reply(fail(`**${player.name}** is already one of your fav players.`));
+        if (result === 'full') return message.reply(fail(`You can only have ${MAX_FAV_PLAYERS} ${info.label} fav players. Remove one first with \`${command} remove <name>\`.`));
 
         await setHomeGuild(message.author.id, message.guild?.id);
         message.reply(`Added **${player.name}** (${player.teamAbbr}, ${player.position}) to your fav players! You'll get pinged for ${info.pings}. ${info.emoji}`);

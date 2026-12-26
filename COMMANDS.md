@@ -1104,7 +1104,7 @@ Remove warnings from a member
 
 #### `/warn list`
 
-View your warnings or another user’s warnings
+View your warnings or another user's warnings
 
 - `user` (optional, user): The user to view warnings for
 
@@ -1198,7 +1198,7 @@ Remove a reaction mute from a member
 
 ### /snipe
 
-See recently deleted messages and removed reactions
+See recently deleted messages and recent reactions
 
 #### `/snipe message`
 
@@ -1210,7 +1210,7 @@ Show a recently deleted message in this channel
 
 #### `/snipe reaction`
 
-View a recently removed reaction
+View the most recent reaction in this channel
 
 <sub>Works in servers</sub>
 
@@ -1226,27 +1226,27 @@ Add or remove the bot's reactions on a message
 
 #### `/react add`
 
-Add a reaction to a message.
+Add a reaction to a message
 
-- `emoji` (required, text): The emoji to react with.
-- `message_id` (required, text): The ID of the message to react to.
+- `emoji` (required, text): The emoji to react with
+- `message_id` (required, text): The ID of the message to react to
 
 <sub>Needs Manage Messages - Works in servers</sub>
 
 #### `/react remove`
 
-Remove one of the bot reactions from a message.
+Remove one of the bot reactions from a message
 
-- `emoji` (required, text): The emoji reaction to remove.
-- `message_id` (required, text): The ID of the message to remove the reaction from.
+- `emoji` (required, text): The emoji reaction to remove
+- `message_id` (required, text): The ID of the message to remove the reaction from
 
 <sub>Needs Manage Messages - Works in servers</sub>
 
 #### `/react clear`
 
-Remove all reactions from a message.
+Remove all reactions from a message
 
-- `message_id` (required, text): The ID of the message to remove all reactions from.
+- `message_id` (required, text): The ID of the message to remove all reactions from
 
 <sub>Needs Manage Messages - Works in servers</sub>
 
@@ -1723,7 +1723,7 @@ Build a last.fm album or artist collage
 
 #### `/fm topartists`
 
-Show a last.fm user’s top artists
+Show a last.fm user's top artists
 
 - `username` (optional, text): last.fm username, optional if linked
 - `period` (optional, text, one of: Week, Month, Year): Time period
@@ -1732,7 +1732,7 @@ Show a last.fm user’s top artists
 
 #### `/fm topalbums`
 
-Show a last.fm user’s top albums
+Show a last.fm user's top albums
 
 - `username` (optional, text): last.fm username, optional if linked
 - `period` (optional, text, one of: Week, Month, Year): Time period
@@ -1741,7 +1741,7 @@ Show a last.fm user’s top albums
 
 #### `/fm toptracks`
 
-Show a last.fm user’s top tracks
+Show a last.fm user's top tracks
 
 - `username` (optional, text): last.fm username, optional if linked
 - `period` (optional, text, one of: Week, Month, Year): Time period
@@ -2235,7 +2235,7 @@ Carries someone
 
 #### `/roleplay lappillow`
 
-lets someone rest on their lap
+Lets someone rest on their lap
 
 - `user` (required, user): Who
 
@@ -2243,7 +2243,7 @@ lets someone rest on their lap
 
 #### `/roleplay kabedon`
 
-pins someone against the wall
+Pins someone against the wall
 
 - `user` (required, user): Who
 
@@ -2347,7 +2347,7 @@ Shoots someone
 
 #### `/roleplay baka`
 
-calls someone a baka
+Calls someone a baka
 
 - `user` (required, user): Who
 
@@ -2521,7 +2521,7 @@ See someone's avatar, banner and profile info
 
 #### `/user avatar`
 
-Show a user’s avatar
+Show a user's avatar
 
 - `user` (optional, user): User to show the avatar for
 
@@ -2529,7 +2529,7 @@ Show a user’s avatar
 
 #### `/user banner`
 
-Show a user’s banner
+Show a user's banner
 
 - `user` (optional, user): User to show the banner for
 
@@ -2545,7 +2545,7 @@ Account age, join date, roles and more about someone
 
 #### `/user serveravatar`
 
-Show a user’s server-specific profile picture
+Show a user's server-specific profile picture
 
 - `user` (optional, user): User to show the server-specific profile picture for
 
@@ -2553,7 +2553,7 @@ Show a user’s server-specific profile picture
 
 #### `/user serverbanner`
 
-Show a user’s server-specific banner
+Show a user's server-specific banner
 
 - `user` (optional, user): User to show the server-specific banner for
 

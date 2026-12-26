@@ -20,7 +20,6 @@ if (missingRuntimeConfig.length) {
 }
 
 const {
-    logMessageDeletion,
     logMessageEdit,
     logMemberJoin,
     logMemberLeave,
@@ -72,7 +71,7 @@ const {registerBoostEvents, handleBoostSystemMessage, syncPerks} = require('./bo
 const {registerReactionRoleEvents} = require('./reactionRoles');
 const {registerColorRoleEvents} = require('./colorRoles');
 const {handleStreakMessage} = require('./streaks');
-const {showLoadingOnDefer} = require('./ui');
+const { showLoadingOnDefer, fail } = require('./ui');
 const activity = require('./activityStats');
 const {handleAutoresponse} = require('./autoresponder');
 const {getAlias, expandAlias} = require('./aliases');
@@ -397,7 +396,7 @@ client.on('interactionCreate', async (interaction) => {
         );
         if (cooldown) {
             await interaction.reply({
-                content: `Slow down! You can use that again in ${cooldown.remaining}s.`,
+                content: fail(`Slow down! You can use that again in ${cooldown.remaining}s.`),
                 flags: MessageFlags.Ephemeral,
             }).catch(() => {});
             return;
@@ -409,7 +408,7 @@ client.on('interactionCreate', async (interaction) => {
         console.error(error);
 
         const payload = {
-            content: 'Something went wrong running that. Try again in a moment.',
+            content: fail('Something went wrong running that. Try again in a moment.'),
             flags: MessageFlags.Ephemeral,
         };
 
@@ -479,7 +478,7 @@ client.on('messageCreate', async (message) => {
     const cooldown = checkCooldown(message.author.id, command.name, command.cooldown);
     if (cooldown) {
         if (cooldown.warn) {
-            const notice = await message.reply(`Slow down! You can use that again in ${cooldown.remaining}s.`).catch(() => null);
+            const notice = await message.reply(fail(`Slow down! You can use that again in ${cooldown.remaining}s.`)).catch(() => null);
             if (notice) setTimeout(() => notice.delete().catch(() => {}), 5000);
         }
         return;
@@ -490,7 +489,7 @@ client.on('messageCreate', async (message) => {
         await runWithPrefix(prefix, () => command.execute(message, args));
     } catch (error) {
         console.error(error);
-        await message.reply('Something went wrong running that command. Try again in a moment.').catch(() => {});
+        await message.reply(fail('Something went wrong running that command. Try again in a moment.')).catch(() => {});
     }
 });
 

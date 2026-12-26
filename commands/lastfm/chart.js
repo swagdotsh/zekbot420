@@ -5,6 +5,7 @@ const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 
 const { linkedUsername } = require('../../features/lastfm');
 const { getArtistImage } = require('../../spotify');
+const { fail, loading } = require('../../ui');
 const LASTFM_URL = 'https://ws.audioscrobbler.com/2.0/';
 const TILE_SIZE = 300;
 const MAX_GRID_SIDE = 5;
@@ -157,17 +158,17 @@ module.exports = {
         }
 
         const apiKey = process.env.LASTFM_API_KEY;
-        if (!apiKey) return message.reply('Missing `LASTFM_API_KEY` in the bot environment.');
+        if (!apiKey) return message.reply(fail('Missing `LASTFM_API_KEY` in the bot environment.'));
 
         const username = options.username || await linkedUsername(message.author.id);
 
         if (!username) {
-            return message.reply(`Link your last.fm account with \`${currentPrefix()}fm connect\`, or provide a username: \`${currentPrefix()}chart albums 3x3 username\`.`);
+            return message.reply(fail(`Link your last.fm account with \`${currentPrefix()}fm connect\`, or provide a username: \`${currentPrefix()}chart albums 3x3 username\`.`));
         }
 
         const requestedAlbums = options.columns * options.rows;
         const apiLimit = Math.min(200, requestedAlbums * 4);
-        const progressMessage = await message.reply('Cooking up your last.fm chart... <a:spinbot420:1498959085427490937>');
+        const progressMessage = await message.reply(loading('Cooking up your last.fm chart...'));
 
         try {
             const responseKey = options.chartType === 'albums' ? 'topalbums' : 'topartists';
@@ -203,14 +204,14 @@ module.exports = {
             }
 
             if (!withCovers.length) {
-                return progressMessage.edit(`No ${options.period.label} top ${options.chartType} with usable images were found for **${username}**.`);
+                return progressMessage.edit(fail(`No ${options.period.label} top ${options.chartType} with usable images were found for **${username}**.`));
             }
 
             const chartBuffer = await buildChart(withCovers, options.columns, options.rows);
             const filename = `${options.period.value}-${options.chartType}-${options.columns}x${options.rows}.png`;
             const attachment = new AttachmentBuilder(chartBuffer, { name: filename });
             const shownCountNote = withCovers.length < requestedAlbums
-                ? `\n\n*Only ${withCovers.length} albums had usable cover art.*`
+                ? `\n\n*Only ${withCovers.length} ${options.chartType} had usable images.*`
                 : '';
 
             const embed = new EmbedBuilder()
@@ -219,9 +220,7 @@ module.exports = {
                 .setDescription(`${formatChartList(withCovers, options.chartType)}${shownCountNote}`.slice(0, 4096))
                 .setImage(`attachment://${filename}`)
                 .setFooter({
-                    text: options.chartType === 'artists'
-                        ? `last.fm • ${options.period.label} • tiles use each artist's top album cover`
-                        : `last.fm • ${options.period.label}`,
+                    text: `last.fm • ${options.period.label}`,
                 });
 
             return progressMessage.edit({
@@ -231,7 +230,7 @@ module.exports = {
             });
         } catch (error) {
             console.error('last.fm chart error:', error.response?.data || error.message);
-            return progressMessage.edit('Couldn’t build that last.fm chart right now. Double-check the username and try again.');
+            return progressMessage.edit(fail('Couldn\'t build that last.fm chart right now. Double-check the username and try again.'));
         }
     },
 };

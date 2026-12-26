@@ -29,6 +29,7 @@ function normalizeConfig(value) {
             ? {
                 id: configuredEmoji.id ? String(configuredEmoji.id) : null,
                 name: String(configuredEmoji.name ?? '⭐'),
+                animated: configuredEmoji.animated === true,
             }
             : { ...DEFAULT_CONFIG.reactionEmoji },
         entries: value?.entries && typeof value.entries === 'object' ? value.entries : {},
@@ -40,7 +41,7 @@ function parseReactionEmoji(input) {
     const customEmoji = raw.match(/^<a?:[\w~]+:(\d+)>$/);
     if (customEmoji) {
         const name = raw.match(/^<a?:([\w~]+):\d+>$/)?.[1] ?? 'custom emoji';
-        return { id: customEmoji[1], name };
+        return { id: customEmoji[1], name, animated: raw.startsWith('<a:') };
     }
 
     if (!raw || raw.length > 64) return null;

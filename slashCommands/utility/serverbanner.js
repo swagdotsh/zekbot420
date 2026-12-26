@@ -7,7 +7,7 @@ const {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('serverbanner')
-        .setDescription('Show a user’s server-specific banner')
+        .setDescription('Show a user\'s server-specific banner')
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(0)
         .addUserOption((option) =>

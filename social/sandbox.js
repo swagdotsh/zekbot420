@@ -81,6 +81,7 @@ async function profile(input) {
 
     const user = await request(`/users/${encodeURIComponent(username)}`);
     if (!user) return { error: `There's no sandbox account called **@${username}**.` };
+    if (user.forbidden) return { error: `**@${username}**'s sandbox profile isn't public.` };
 
     const badges = badgeText(user.badges);
     const embed = new EmbedBuilder()

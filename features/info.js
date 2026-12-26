@@ -57,7 +57,7 @@ async function serverInfoEmbed(guild) {
     const field = (name, value, inline = true) => ({ name, value: String(value), inline });
 
     return new EmbedBuilder()
-        .setColor('Random')
+        .setColor(0x5865f2)
         .setTitle(guild.name)
         .setThumbnail(guild.iconURL({ forceStatic: false, size: 1024 }))
         .addFields(
@@ -74,7 +74,7 @@ async function serverInfoEmbed(guild) {
             field('Created', `<t:${created}:F> (<t:${created}:R>)`, false),
             field('Banner', banner ? `[Click here](${banner})` : 'None', false)
         )
-        .setFooter({ text: `Guild ID: ${guild.id}` })
+        .setFooter({ text: `Server ID: ${guild.id}` })
         .setTimestamp();
 }
 

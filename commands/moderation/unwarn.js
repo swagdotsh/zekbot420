@@ -1,5 +1,7 @@
 const { PermissionFlagsBits } = require('discord.js');
+const { currentPrefix } = require('../../prefix');
 const { removeWarns } = require('../../features/warns');
+const { fail } = require('../../ui');
 
 function parsePositiveInt(s) {
     const n = Number.parseInt(String(s ?? ''), 10);
@@ -34,17 +36,18 @@ module.exports = {
 
         const target = message.mentions.members.first();
         if (!target) {
+            const prefix = currentPrefix();
             return message.reply(
                 'Mention a user to unwarn.\n' +
                 'Examples:\n' +
-                '`\\,unwarn @user #3 optional note` (remove warn ID #3)\n' +
-                '`\\,unwarn @user recent 2 optional note` (remove 2 most recent warns)\n' +
-                '`\\,unwarn @user` (remove 1 most recent warn)'
+                `\`${prefix}unwarn @user #3 optional note\` (remove warn ID #3)\n` +
+                `\`${prefix}unwarn @user recent 2 optional note\` (remove 2 most recent warns)\n` +
+                `\`${prefix}unwarn @user\` (remove 1 most recent warn)`
             );
         }
-        if (target.id === message.author.id) return message.reply("You can't unwarn yourself.");
+        if (target.id === message.author.id) return message.reply(fail("You can't unwarn yourself."));
 
         const result = await removeWarns({ client: message.client, guild: message.guild, target, moderator: message.author, ...parseMode(args) });
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };

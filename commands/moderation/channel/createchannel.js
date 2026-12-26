@@ -1,6 +1,7 @@
 const { ChannelType } = require('discord.js');
 const { currentPrefix } = require('../../../prefix');
 const { createChannelPermissionError, createTextChannel } = require('../../../features/channels');
+const { fail } = require('../../../ui');
 
 function findRole(guild, input) {
     if (!input) return null;
@@ -24,9 +25,9 @@ module.exports = {
         const found = args[1] ? message.guild.channels.cache.get(args[1]) : null;
         const category = found?.type === ChannelType.GuildCategory ? found : null;
         const role = findRole(message.guild, args.slice(category ? 2 : 1).join(' '));
-        if (args[1] && !category && !role) return message.reply('I could not find that category or role.');
+        if (args[1] && !category && !role) return message.reply(fail('I could not find that category or role.'));
 
         const result = await createTextChannel({ guild: message.guild, name: args[0], category, role });
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };

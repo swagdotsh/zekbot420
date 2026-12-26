@@ -6,7 +6,7 @@ const {
     ChannelType,
     MessageFlags
 } = require('discord.js');
-const { ok, fail } = require('../../ui');
+const { fail } = require('../../ui');
 const { setupVoiceMaster } = require('./_vmManager');
 
 module.exports = {

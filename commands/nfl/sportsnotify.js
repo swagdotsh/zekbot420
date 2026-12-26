@@ -1,11 +1,12 @@
 const { currentPrefix } = require('../../prefix');
 const { setNotifyChannel, getNotifyChannel } = require('../../nflHandler');
+const { ok, fail } = require('../../ui');
 
 module.exports = {
     name: 'sportsnotify',
     aliases: ['nflchannel', 'sportschannel'],
     async execute(message, args) {
-        if (!message.guild) return message.reply('This only works in a server.');
+        if (!message.guild) return message.reply(fail('This only works in a server.'));
 
         const prefix = currentPrefix();
 
@@ -22,16 +23,16 @@ module.exports = {
 
         if (['off', 'none', 'disable', 'reset'].includes(args[0].toLowerCase())) {
             await setNotifyChannel(message.guild.id, null);
-            return message.reply('Sports channel removed, big play pings will be DMed instead.');
+            return message.reply(ok('Sports channel removed, big play pings will be DMed instead.'));
         }
 
         const channelId = args[0].replace(/[<#>]/g, '');
         const channel = message.guild.channels.cache.get(channelId);
-        if (!channel?.isTextBased()) return message.reply('Please mention a valid text channel.');
+        if (!channel?.isTextBased()) return message.reply(fail('Please mention a valid text channel.'));
 
         const me = message.guild.members.me;
         if (!channel.permissionsFor(me).has(['ViewChannel', 'SendMessages', 'EmbedLinks'])) {
-            return message.reply(`I can't send embeds in <#${channelId}>, give me **Send Messages** and **Embed Links** there first.`);
+            return message.reply(fail(`I can't send embeds in <#${channelId}>, give me **Send Messages** and **Embed Links** there first.`));
         }
 
         await setNotifyChannel(message.guild.id, channelId);

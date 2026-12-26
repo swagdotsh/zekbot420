@@ -2,6 +2,7 @@ const { SlashCommandBuilder } = require('discord.js');
 
 const { sql } = require('../../db');
 const { forgetLinkedUsername } = require('../../features/lastfm');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -16,7 +17,7 @@ module.exports = {
         const rows = await sql`SELECT lastfm_username FROM lastfm_connections WHERE discord_id = ${interaction.user.id}`
 
         if (!rows[0]) {
-            return interaction.editReply("You don't have a last.fm account linked!");
+            return interaction.editReply(fail("You don't have a last.fm account linked!"));
         }
 
         await sql`DELETE FROM lastfm_connections WHERE discord_id = ${interaction.user.id}`

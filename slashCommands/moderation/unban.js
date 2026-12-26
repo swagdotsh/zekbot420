@@ -5,6 +5,7 @@ const {
     MessageFlags
 } = require('discord.js');
 const { logUnban } = require('../../log');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -33,7 +34,7 @@ module.exports = {
 
             if (!target) {
                 return interaction.reply({
-                    content: 'User not found in ban list.',
+                    content: fail('User not found in ban list.'),
                     flags: MessageFlags.Ephemeral
                 });
             }
@@ -47,7 +48,7 @@ module.exports = {
             console.error(err);
 
             return interaction.reply({
-                content: 'Failed to unban the user.',
+                content: fail('Failed to unban the user.'),
                 flags: MessageFlags.Ephemeral
             });
         }

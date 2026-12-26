@@ -1,6 +1,7 @@
 const { currentPrefix } = require('../../prefix');
 const espn = require('../../espn');
 const { addFavTeam, removeFavTeam, getFavTeams, setHomeGuild, MAX_FAV_TEAMS } = require('../../nflHandler');
+const { fail } = require('../../ui');
 
 const LEAGUES = {
     nfl: { label: 'NFL', example: 'BUF', emoji: '🏈', pings: 'their touchdowns and field goals, plus quarter recaps and the final score' },
@@ -49,11 +50,11 @@ module.exports = {
         }
 
         const team = await findTeam(rest.join(' '));
-        if (!team) return message.reply(`I don't know the ${info.label} team **${rest.join(' ')}**. Try an abbreviation like \`${info.example}\`.`);
+        if (!team) return message.reply(fail(`I don't know the ${info.label} team **${rest.join(' ')}**. Try an abbreviation like \`${info.example}\`.`));
 
         const result = await addFavTeam(message.author.id, team, league);
-        if (result === 'exists') return message.reply(`**${team.displayName}** is already one of your fav teams.`);
-        if (result === 'full') return message.reply(`You can only have ${MAX_FAV_TEAMS} ${info.label} fav teams. Remove one first with \`${command} remove <team>\`.`);
+        if (result === 'exists') return message.reply(fail(`**${team.displayName}** is already one of your fav teams.`));
+        if (result === 'full') return message.reply(fail(`You can only have ${MAX_FAV_TEAMS} ${info.label} fav teams. Remove one first with \`${command} remove <team>\`.`));
 
         await setHomeGuild(message.author.id, message.guild?.id);
         message.reply(`Added the **${team.displayName}** to your fav teams! You'll get pinged for ${info.pings}. ${info.emoji}`);

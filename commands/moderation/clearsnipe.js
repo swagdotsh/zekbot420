@@ -1,5 +1,6 @@
 const { PermissionFlagsBits } = require('discord.js');
 const { logSnipeClear } = require('../../log');
+const { fail } = require('../../ui');
 
 module.exports = {
   name: 'clearsnipe',
@@ -13,7 +14,7 @@ module.exports = {
     const snipeData = message.client.snipes.get(channel.id);
 
     if (!snipeData) {
-      return message.reply('No snipe data to clear in this channel.');
+      return message.reply(fail('No snipe data to clear in this channel.'));
     }
 
     message.client.snipes.delete(channel.id);

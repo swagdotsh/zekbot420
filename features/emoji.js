@@ -5,6 +5,7 @@ const { spawn } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
 const { AttachmentBuilder, PermissionFlagsBits } = require('discord.js');
 const { fetchLimited } = require('../safeFetch');
+const { ok, fail } = require('../ui');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 const MAX_EMOJI_SIZE = 256 * 1024;
@@ -44,7 +45,7 @@ function runFfmpeg(args) {
 }
 
 function emojiRequestError({ guild, member, name, url }) {
-    if (!guild) return 'This command can only be used in a server.';
+    if (!guild) return fail('This command can only be used in a server.');
     if (!member.permissions.has(PermissionFlagsBits.ManageGuildExpressions)) {
         return `You need the **Create Expressions** or **Manage Expressions** permission to use this. ${SMIRK}`;
     }
@@ -52,9 +53,9 @@ function emojiRequestError({ guild, member, name, url }) {
         return `I need the **Create Expressions** or **Manage Expressions** permission to add emojis. ${SMIRK}`;
     }
     if (!/^\w{2,32}$/.test(name)) {
-        return 'Emoji names must be 2-32 characters and can only contain letters, numbers, and underscores.';
+        return fail('Emoji names must be 2-32 characters and can only contain letters, numbers, and underscores.');
     }
-    if (!url || !isHttpUrl(url)) return 'Please provide a valid image/gif URL or attach a file.';
+    if (!url || !isHttpUrl(url)) return fail('Please provide a valid image/gif URL or attach a file.');
     return null;
 }
 
@@ -81,7 +82,7 @@ async function createEmoji({ guild, name, url, attachment }) {
         }
 
         const emoji = await guild.emojis.create({ attachment: output, name });
-        return { content: `Added emoji: ${emoji} \`:${emoji.name}:\`` };
+        return { content: ok(`Added emoji: ${emoji} \`:${emoji.name}:\``) };
     } catch (error) {
         console.error(error);
         return { content: `Failed to add that emoji. Make sure the file is a valid image/gif and that I have permission to create emojis. ${SMIRK}` };

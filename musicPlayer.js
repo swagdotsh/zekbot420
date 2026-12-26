@@ -10,6 +10,7 @@ const {
 const { connectVoice, watchConnection, createSessionOnce, isConnectionAlive } = require('./voiceConnection');
 const { resolveSpotifyMatch, resolveStream, findFallback, SOURCE_EMOJIS } = require('./musicSources');
 const { buildControls } = require('./musicControls');
+const { fail } = require('./ui');
 
 const FFMPEG_BIN = process.env.FFMPEG_PATH || require('ffmpeg-static') || 'ffmpeg';
 const INACTIVITY_MS = 2 * 60 * 1000;
@@ -242,6 +243,8 @@ async function playNext(client, guildId) {
     }
 
     session.current = nextTrack;
+    session.skipRequested = false;
+    session.goingBack = false;
 
     try {
         let notice = null;
@@ -257,14 +260,15 @@ async function playNext(client, guildId) {
             nextTrack.slowNoticeShown = false;
         }
 
+        if (client.voiceSessions?.get(guildId) !== session) return;
+        if (session.skipRequested) return onTrackEnd(client, guildId);
+
         if (!playable) {
-            await sendStatus(client, session, `Couldn't play **${trackLabel(nextTrack)}** from YouTube or SoundCloud, skipping it.`);
+            await sendStatus(client, session, fail(`Couldn't play **${trackLabel(nextTrack)}** from YouTube or SoundCloud, skipping it.`));
             session.current = null;
             await playNext(client, guildId);
             return;
         }
-
-        if (client.voiceSessions?.get(guildId) !== session) return;
 
         nextTrack.startedAt = Date.now();
         musicLog('play-request', { guildId, connection: session.connection.state.status, ...trackDetails(nextTrack) });
@@ -272,6 +276,8 @@ async function playNext(client, guildId) {
         await announceNowPlaying(client, session, nextTrack);
     } catch (err) {
         console.error('Failed to build/play track resource:', err);
+        if (client.voiceSessions?.get(guildId) !== session) return;
+        await sendStatus(client, session, fail(`Something went wrong loading **${trackLabel(nextTrack)}**, skipping it.`));
         session.current = null;
         releaseTrack(session, nextTrack);
         await playNext(client, guildId);

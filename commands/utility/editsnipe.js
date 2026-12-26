@@ -1,4 +1,5 @@
 const { EmbedBuilder } = require('discord.js');
+const { fail } = require('../../ui');
 
 function fieldText(content) {
     if (!content?.trim()) return '*No text content*';
@@ -23,7 +24,7 @@ module.exports = {
     async execute(message) {
         const edit = message.client.editSnipes.get(message.channel.id);
         if (!edit) {
-            return message.reply('No message has been edited recently in this channel.');
+            return message.reply(fail('No message has been edited recently in this channel.'));
         }
 
         const authorName = edit.user?.username ?? 'Unknown user';

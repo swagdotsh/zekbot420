@@ -5,6 +5,8 @@ const {
     MessageFlags
 } = require('discord.js');
 
+const { ok, fail } = require('../../ui');
+
 const SPAM_RULE_NAME = 'zekbot420 AutoMod Spam';
 
 module.exports = {
@@ -31,6 +33,7 @@ module.exports = {
         try {
             const rules = await interaction.guild.autoModerationRules.fetch();
             const existingRule = rules.find((rule) => rule.name === SPAM_RULE_NAME);
+            if (!enabled && !existingRule?.enabled) return interaction.editReply(fail('The spam filter is already off.'));
             const ruleOptions = {
                 eventType: AutoModerationRuleEventType.MessageSend,
                 actions: [{
@@ -54,7 +57,7 @@ module.exports = {
             }
 
             return interaction.editReply(
-                `Discord's built-in spam filter is now ${enabled ? 'enabled' : 'disabled'}.`
+                ok(`Discord's built-in spam filter is now ${enabled ? 'enabled' : 'disabled'}.`)
             );
         } catch (error) {
             console.error('Failed to update AutoMod spam filter:', error);

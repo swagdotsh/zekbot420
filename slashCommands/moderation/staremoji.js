@@ -41,7 +41,7 @@ module.exports = {
             config.reactionEmoji = emoji;
         });
 
-        const display = emoji.id ? `<:${emoji.name}:${emoji.id}>` : emoji.name;
+        const display = emoji.id ? `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>` : emoji.name;
         return interaction.reply({
             content: ok(`Starboard reactions are now counted with ${display}.`),
             flags: MessageFlags.Ephemeral,

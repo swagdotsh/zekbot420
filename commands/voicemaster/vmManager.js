@@ -1,4 +1,4 @@
-const { currentPrefix } = require('../../prefix');
+const { currentPrefix, getPrefix } = require('../../prefix');
 const fs = require('fs');
 const { ManagedChannelMap, loadManagedChannels } = require('../../voicemasterStore');
 const path = require('path');
@@ -12,11 +12,13 @@ const {
     ChannelType,
     EmbedBuilder,
     ModalBuilder,
+    OverwriteType,
     PermissionsBitField,
     TextInputBuilder,
     TextInputStyle,
     MessageFlags,
 } = require('discord.js');
+const { ok, fail } = require('../../ui');
 
 const dataDir = PROJECT_DATA_DIR;
 const OWNER_GRACE_MS = 5 * 60 * 1000;
@@ -155,9 +157,53 @@ function buildVoiceMasterPanel(channelId) {
     ];
 }
 
+function temporaryVcOverwrites(guild, category, ownerId) {
+    const { Connect, ViewChannel, ManageChannels, MoveMembers, ManageRoles, Administrator } = PermissionsBitField.Flags;
+    const me = guild.members.me;
+    const usable = me.permissions.has(Administrator)
+        ? PermissionsBitField.All
+        : (me.permissions.bitfield & ~ManageRoles) | Connect | ViewChannel;
+
+    const overwrites = new Map();
+    for (const o of category?.permissionOverwrites?.cache.values() ?? []) {
+        overwrites.set(o.id, { id: o.id, type: o.type, allow: o.allow.bitfield & usable, deny: o.deny.bitfield & usable });
+    }
+
+    const control = Connect | ViewChannel | ManageChannels | MoveMembers;
+    for (const id of [ownerId, me.id]) {
+        const current = overwrites.get(id) ?? { id, type: OverwriteType.Member, allow: 0n, deny: 0n };
+        overwrites.set(id, { ...current, allow: current.allow | control, deny: current.deny & ~control });
+    }
+    return [...overwrites.values()];
+}
+
+function isVcLocked(channel) {
+    const { Connect } = PermissionsBitField.Flags;
+    const everyone = channel.permissionOverwrites.cache.get(channel.guild.roles.everyone.id);
+    if (!everyone?.deny.has(Connect)) return false;
+    return !channel.permissionOverwrites.cache.some((o) => o.type === OverwriteType.Role && o.allow.has(Connect));
+}
+
+async function setVcLocked(channel, locked, reason) {
+    const { Connect } = PermissionsBitField.Flags;
+    const everyoneId = channel.guild.roles.everyone.id;
+    const roles = channel.permissionOverwrites.cache.filter((o) => o.type === OverwriteType.Role);
+    const targets = new Set([everyoneId, ...roles.filter((o) => (locked ? o.allow : o.deny).has(Connect)).map((o) => o.id)]);
+    const fromCategory = (id) => {
+        const o = channel.parent?.permissionOverwrites.cache.get(id);
+        if (o?.allow.has(Connect)) return true;
+        return o?.deny.has(Connect) ? false : null;
+    };
+    await Promise.all([...targets].map((id) => channel.permissionOverwrites.edit(
+        id,
+        { Connect: locked ? false : fromCategory(id) },
+        { type: OverwriteType.Role, reason },
+    )));
+}
+
 function buildVcInfo(channel, managed) {
     const everyone = channel.permissionOverwrites.cache.get(channel.guild.roles.everyone.id);
-    const locked = everyone?.deny.has(PermissionsBitField.Flags.Connect) ?? false;
+    const locked = isVcLocked(channel);
     const hidden = everyone?.deny.has(PermissionsBitField.Flags.ViewChannel) ?? false;
     const people = channel.members.filter((m) => !m.user.bot);
     const bots = channel.members.size - people.size;
@@ -193,7 +239,7 @@ async function getManagedInteractionTarget(interaction, channelId) {
 
     if (!managed) {
         await interaction.reply({
-            content: 'That VoiceMaster VC no longer exists or is not managed by me.',
+            content: fail('That VoiceMaster VC no longer exists or is not managed by me.'),
             flags: MessageFlags.Ephemeral,
         });
         return null;
@@ -203,7 +249,7 @@ async function getManagedInteractionTarget(interaction, channelId) {
 
     if (!isVoiceMasterOrStaff(member, managed)) {
         await interaction.reply({
-            content: 'Only the VC owner or staff with **Manage Channels** can use this control panel.',
+            content: fail('Only the VC owner or staff with **Manage Channels** can use this control panel.'),
             flags: MessageFlags.Ephemeral,
         });
         return null;
@@ -213,7 +259,7 @@ async function getManagedInteractionTarget(interaction, channelId) {
 
     if (!channel || channel.type !== ChannelType.GuildVoice) {
         await interaction.reply({
-            content: 'I could not find that voice channel anymore.',
+            content: fail('I could not find that voice channel anymore.'),
             flags: MessageFlags.Ephemeral,
         });
         return null;
@@ -234,7 +280,7 @@ async function handleVoiceMasterButton(interaction) {
         const managed = getManagedChannel(interaction.client, channelId);
         const channel = managed ? await interaction.guild.channels.fetch(channelId).catch(() => null) : null;
         if (!managed || !channel) {
-            await interaction.reply({ content: 'That VoiceMaster VC no longer exists or is not managed by me.', flags: MessageFlags.Ephemeral });
+            await interaction.reply({ content: fail('That VoiceMaster VC no longer exists or is not managed by me.'), flags: MessageFlags.Ephemeral });
             return true;
         }
         await interaction.reply({ embeds: [buildVcInfo(channel, managed)], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
@@ -247,15 +293,8 @@ async function handleVoiceMasterButton(interaction) {
     const { channel } = target;
 
     if (action === 'lock') {
-        const everyoneOverwrite = channel.permissionOverwrites.cache.get(interaction.guild.roles.everyone.id);
-        const isLocked = everyoneOverwrite?.deny.has(PermissionsBitField.Flags.Connect) ?? false;
-
-        await channel.permissionOverwrites.edit(interaction.guild.roles.everyone.id, {
-            Connect: isLocked ? null : false,
-            ViewChannel: true,
-        }, {
-            reason: `VoiceMaster ${isLocked ? 'unlock' : 'lock'} by ${interaction.user.tag}`,
-        });
+        const isLocked = isVcLocked(channel);
+        await setVcLocked(channel, !isLocked, `VoiceMaster ${isLocked ? 'unlock' : 'lock'} by ${interaction.user.tag}`);
 
         await interaction.reply({
             content: isLocked ? '🔓 Your VC has been unlocked.' : '🔒 Your VC has been locked.',
@@ -341,7 +380,7 @@ async function handleVoiceMasterModal(interaction) {
 
         if (!name) {
             await interaction.reply({
-                content: 'Please enter a valid VC name.',
+                content: fail('Please enter a valid VC name.'),
                 flags: MessageFlags.Ephemeral,
             });
             return true;
@@ -363,7 +402,7 @@ async function handleVoiceMasterModal(interaction) {
 
         if (!Number.isInteger(limit) || limit < 0 || limit > 99 || limit === 1) {
             await interaction.reply({
-                content: 'Please enter `0` for no limit, or a number from `2` to `99`.',
+                content: fail('Please enter `0` for no limit, or a number from `2` to `99`.'),
                 flags: MessageFlags.Ephemeral,
             });
             return true;
@@ -443,7 +482,7 @@ async function createJoinChannel(client, guild, category, actorTag) {
         const existingChannel = guild.channels.cache.get(existingConfig.joinChannelId)
             ?? await guild.channels.fetch(existingConfig.joinChannelId).catch(() => null);
         if (existingChannel) {
-            return { error: `VoiceMaster is already set up: ${existingChannel}. Remove it first (\`/disable voicemaster\` or \`${currentPrefix()}unsetupvm\`) to move it. ${SMIRK}` };
+            return { error: `VoiceMaster is already set up: ${existingChannel}. Remove it first (\`/disable voicemaster\` or \`${getPrefix(guild.id)}unsetupvm\`) to move it. ${SMIRK}` };
         }
     }
 
@@ -478,7 +517,14 @@ async function moveVoiceMaster(client, guild, category, actorTag) {
         ?? await guild.channels.fetch(config.joinChannelId).catch(() => null);
     if (!joinChannel) return createJoinChannel(client, guild, category, actorTag);
 
-    await joinChannel.setParent(category.id, { lockPermissions: false, reason: `VoiceMaster moved by ${actorTag}` });
+    const moved = await joinChannel.setParent(category.id, {
+        lockPermissions: joinChannel.permissionsLocked ?? true,
+        reason: `VoiceMaster moved by ${actorTag}`,
+    }).catch((error) => {
+        console.error('VoiceMaster move failed:', error);
+        return null;
+    });
+    if (!moved) return { error: `I couldn't move the Join to Create channel there. Check my permissions in that category. ${SMIRK}` };
     await setConfig(client, guild.id, { ...config, categoryId: category.id });
     return { joinChannel };
 }
@@ -523,9 +569,9 @@ async function setupVoiceMaster(message) {
     if (!categoryId) return;
 
     const result = await createJoinChannel(message.client, message.guild, message.guild.channels.cache.get(categoryId), message.author.tag);
-    if (result.error) return message.reply(result.error);
+    if (result.error) return message.reply(fail(result.error));
 
-    return message.reply(`VoiceMaster has been set up. Users can join ${result.joinChannel} to create a temporary VC.`);
+    return message.reply(ok(`VoiceMaster has been set up. Users can join ${result.joinChannel} to create a temporary VC.`));
 }
 
 async function unsetupVoiceMaster(message) {
@@ -562,37 +608,12 @@ async function createManagedChannelForMember(oldState, newState) {
 
     const state = ensureState(client);
 
+    const parentId = config.categoryId ?? joinChannel.parentId ?? null;
     const channel = await guild.channels.create({
         name: `${member.displayName}'s VC`,
         type: ChannelType.GuildVoice,
-        parent: config.categoryId ?? joinChannel.parentId ?? null,
-        permissionOverwrites: [
-            {
-                id: guild.roles.everyone.id,
-                allow: [
-                    PermissionsBitField.Flags.Connect,
-                    PermissionsBitField.Flags.ViewChannel,
-                ],
-            },
-            {
-                id: member.id,
-                allow: [
-                    PermissionsBitField.Flags.Connect,
-                    PermissionsBitField.Flags.ViewChannel,
-                    PermissionsBitField.Flags.ManageChannels,
-                    PermissionsBitField.Flags.MoveMembers,
-                ],
-            },
-            {
-                id: me.id,
-                allow: [
-                    PermissionsBitField.Flags.Connect,
-                    PermissionsBitField.Flags.ViewChannel,
-                    PermissionsBitField.Flags.ManageChannels,
-                    PermissionsBitField.Flags.MoveMembers,
-                ],
-            },
-        ],
+        parent: parentId,
+        permissionOverwrites: temporaryVcOverwrites(guild, guild.channels.cache.get(parentId), member.id),
         reason: `VoiceMaster temporary VC for ${member.user.tag}`,
     });
 
@@ -603,7 +624,7 @@ async function createManagedChannelForMember(oldState, newState) {
         createdAt: Date.now(),
     });
 
-    const P = currentPrefix();
+    const P = getPrefix(guild.id);
 
     try {
         await member.voice.setChannel(channel, '✅ VoiceMaster temporary VC created');
@@ -621,7 +642,7 @@ async function createManagedChannelForMember(oldState, newState) {
                     `\` ${P}sl [0/2-99] \` - Set user limit, or remove it with \`${P}sl\` / \`${P}sl 0\`\n` +
                     `\` ${P}rmvc new name \` - Rename your VC\n` +
                     `\` ${P}vcinfo \` - See who owns the VC and its settings\n\n` +
-                    'Server staff with the **Manage Channels** can also use these controls.',
+                    'Server staff with the **Manage Channels** permission can also use these controls.',
                 components: buildVoiceMasterPanel(channel.id),
                 allowedMentions: {
                     users: [member.id],
@@ -792,6 +813,9 @@ async function handleVoiceStateUpdate(oldState, newState) {
 }
 
 module.exports = {
+    temporaryVcOverwrites,
+    isVcLocked,
+    setVcLocked,
     setupVoiceMaster,
     unsetupVoiceMaster,
     createJoinChannel,

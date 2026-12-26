@@ -1,5 +1,6 @@
 const { PermissionFlagsBits } = require('discord.js');
 const { untimeoutMember } = require('../../features/timeouts');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'untimeout',
@@ -10,9 +11,9 @@ module.exports = {
         }
 
         const target = message.mentions.members.first();
-        if (!target) return message.reply('Mention a user to untimeout.');
+        if (!target) return message.reply(fail('Mention a user to untimeout.'));
 
         const result = await untimeoutMember({ guild: message.guild, moderator: message.author, target });
-        return message.reply(result.error ?? result.content);
+        return message.reply(result.error ? fail(result.error) : result.content);
     },
 };

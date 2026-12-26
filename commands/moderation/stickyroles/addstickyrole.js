@@ -2,6 +2,7 @@ const { PermissionFlagsBits } = require('discord.js');
 const { currentPrefix } = require('../../../prefix');
 const { findRole } = require('../../../prefixArgs');
 const { addRole } = require('../../../features/stickyRoles');
+const { fail } = require('../../../ui');
 
 module.exports = {
     name: 'addstickyrole',
@@ -18,6 +19,6 @@ module.exports = {
         if (!role) return message.reply(`Role not found. ${usage}`);
 
         const result = await addRole(message.member, role, `\`${prefix}stickyroles on\``);
-        return message.reply(result.error ?? result);
+        return message.reply(result.error ? fail(result.error) : result);
     },
 };

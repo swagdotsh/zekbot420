@@ -4,11 +4,12 @@ const {
     EmbedBuilder,
     MessageFlags
 } = require('discord.js');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('rs')
-        .setDescription('View a recently removed reaction')
+        .setDescription('View the most recent reaction in this channel')
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(0),
 
@@ -17,7 +18,7 @@ module.exports = {
 
         if (!snipe) {
             return interaction.reply({
-                content: 'No reactions to snipe.',
+                content: fail('No reactions to snipe.'),
                 flags: MessageFlags.Ephemeral
             });
         }
@@ -34,7 +35,7 @@ module.exports = {
         else formattedTime = `${seconds}s ago`;
 
         const embed = new EmbedBuilder()
-            .setColor('Random')
+            .setColor(0x5865f2)
             .setDescription(`**${snipe.user}** reacted to:\n"${snipe.message}"\nwith **${snipe.emoji}**`)
             .setFooter({ text: `Message by ${snipe.messageAuthor} • ${formattedTime}` })
             .setTimestamp();

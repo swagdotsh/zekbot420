@@ -58,11 +58,11 @@ async function check(member, presence) {
     const tracked = config.granted.includes(member.id);
 
     if (reason && !has) {
-        await member.roles.add(role, `Badge: ${reason}`).catch(() => null);
+        if (!await member.roles.add(role, `Badge: ${reason}`).catch(() => null)) return;
         if (!tracked) await store.update(member.guild.id, (data) => { if (!data.granted.includes(member.id)) data.granted.push(member.id); });
         await log(member.guild, config, `🏷️ Gave ${role} to ${member} for having the ${reason}.`);
     } else if (!reason && has && tracked) {
-        await member.roles.remove(role, 'Badge: no longer qualifies').catch(() => null);
+        if (!await member.roles.remove(role, 'Badge: no longer qualifies').catch(() => null)) return;
         await store.update(member.guild.id, (data) => { data.granted = data.granted.filter((id) => id !== member.id); });
         await log(member.guild, config, `🏷️ Took ${role} from ${member}, they don't have the server tag or status text anymore.`);
     } else if (!reason && !has && tracked) {

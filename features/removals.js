@@ -27,14 +27,14 @@ const ACTIONS = {
 
 async function removeMember(kind, { guild, member, moderator, target, reason }) {
     const action = ACTIONS[kind];
-    if (!action.allowed(target)) return { error: `I can’t ${kind} that user.` };
+    if (!action.allowed(target)) return { error: `I can't ${kind} that user.` };
     if (!canModerate(member, target)) return { error: `You can't ${kind} someone with the same or higher role than you. ${SMIRK}` };
 
     const [byLabel, atLabel] = action.fields;
     const fallback = new EmbedBuilder()
         .setColor('#ff0000')
         .setTitle(action.title)
-        .setDescription(`You’ve been ${action.past} from **${guild.name}**.`)
+        .setDescription(`You've been ${action.past} from **${guild.name}**.`)
         .addFields(
             { name: byLabel, value: moderator.tag, inline: true },
             { name: atLabel, value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true },

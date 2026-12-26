@@ -1,5 +1,6 @@
 const { PermissionFlagsBits, SlashCommandBuilder, InteractionContextType, MessageFlags } = require('discord.js');
 const { setupPermissionError, setupBirthdays } = require('../../features/birthdays');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -21,6 +22,6 @@ module.exports = {
             moderator: interaction.user,
             alreadyConfiguredHint: 'Members can use `/birthday set`, `/birthday list` and `/birthday remove`.',
         });
-        return interaction.editReply(result.error ?? result.content);
+        return interaction.editReply(result.error ? fail(result.error) : result.content);
     },
 };

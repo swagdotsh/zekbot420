@@ -1,4 +1,5 @@
 const { setAfk } = require('./../../events/afkStore');
+const { ok } = require('../../ui');
 
 module.exports = {
     name: 'afk',
@@ -14,7 +15,7 @@ module.exports = {
         });
 
         await message.reply({
-            content: `Your AFK has been set to ${reason}.`,
+            content: ok(`Your AFK has been set to ${reason}.`),
             allowedMentions: {
                 parse: [],
                 repliedUser: false,

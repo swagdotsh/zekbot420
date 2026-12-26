@@ -5,9 +5,9 @@ function timeAgo(ms) {
     const units = [['day', 86400], ['hour', 3600], ['minute', 60]];
     for (const [name, size] of units) {
         const amount = Math.floor(seconds / size);
-        if (amount > 0) return `${amount} ${name}(s) ago`;
+        if (amount > 0) return `${amount} ${name}${amount === 1 ? '' : 's'} ago`;
     }
-    return `${seconds} second(s) ago`;
+    return `${seconds} second${seconds === 1 ? '' : 's'} ago`;
 }
 
 function snipeReply(client, channelId, index = 1) {

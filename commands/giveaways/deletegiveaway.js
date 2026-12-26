@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { cancelGiveaway } = require('../../features/giveaways');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'deletegiveaway',
@@ -13,6 +14,6 @@ module.exports = {
         if (!id) return message.reply(`Usage: \`${currentPrefix()}deletegiveaway <giveaway ID>\``);
 
         const result = await cancelGiveaway(message.guild, id);
-        return message.reply(result.error ?? result);
+        return message.reply(result.error ? fail(result.error) : result);
     },
 };

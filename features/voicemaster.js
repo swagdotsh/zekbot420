@@ -1,5 +1,5 @@
-const { PermissionsBitField } = require('discord.js');
-const { getManagedChannel, isVoiceMasterOrStaff, deleteManagedChannel, buildVcInfo } = require('../commands/voicemaster/vmManager');
+const { getManagedChannel, isVoiceMasterOrStaff, deleteManagedChannel, buildVcInfo, isVcLocked, setVcLocked } = require('../commands/voicemaster/vmManager');
+const { ok } = require('../ui');
 
 function withControlledVc(member, action) {
     const voiceChannel = member?.voice?.channel;
@@ -16,22 +16,21 @@ const deleteVc = (member) => withControlledVc(member, (voiceChannel) => ({
 }));
 
 const toggleLock = (member, againHint) => withControlledVc(member, async (voiceChannel) => {
-    const everyoneId = member.guild.roles.everyone.id;
-    const locked = voiceChannel.permissionOverwrites.cache.get(everyoneId)?.deny?.has(PermissionsBitField.Flags.Connect) ?? false;
-    await voiceChannel.permissionOverwrites.edit(everyoneId, { Connect: locked ? null : false });
-    return { content: locked ? `VC unlocked.\n-# Tip: To lock, run ${againHint} again.` : `VC locked.\n-# Tip: To unlock, run ${againHint} again.` };
+    const locked = isVcLocked(voiceChannel);
+    await setVcLocked(voiceChannel, !locked, `VoiceMaster ${locked ? 'unlock' : 'lock'} by ${member.user.tag}`);
+    return { content: locked ? `🔓 VC unlocked.\n-# Tip: To lock, run ${againHint} again.` : `🔒 VC locked.\n-# Tip: To unlock, run ${againHint} again.` };
 });
 
 const setLimit = (member, limit, removeHint) => withControlledVc(member, async (voiceChannel) => {
     if (!limit) {
         await voiceChannel.setUserLimit(0, `VoiceMaster limit removed by ${member.user.tag}`);
-        return { content: 'VC user limit removed.' };
+        return { content: ok('VC user limit removed.') };
     }
     if (!Number.isInteger(limit) || limit < 2 || limit > 99) {
         return { error: `Please provide a user limit from **2** to **99**.\nUse \`0\` or run ${removeHint} with no input to remove the limit.` };
     }
     await voiceChannel.setUserLimit(limit, `VoiceMaster limit changed by ${member.user.tag}`);
-    return { content: `VC user limit set to **${limit}**.` };
+    return { content: ok(`VC user limit set to **${limit}**.`) };
 });
 
 const rename = (member, input) => withControlledVc(member, async (voiceChannel, managed) => {
@@ -48,7 +47,7 @@ const kick = (member, target, missingTarget) => withControlledVc(member, async (
     if (target.id === member.id) return { error: 'You cannot kick yourself from the VC with this command.' };
     if (target.voice?.channelId !== voiceChannel.id) return { error: 'That user is not in your VoiceMaster VC.' };
     await target.voice.disconnect(`Kicked from VoiceMaster VC by ${member.user.tag}`);
-    return { content: `Kicked **${target.displayName}** from the VC.` };
+    return { content: ok(`Kicked **${target.displayName}** from the VC.`) };
 });
 
 function vcInfo(member, channel = null) {

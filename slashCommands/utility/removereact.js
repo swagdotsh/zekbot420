@@ -5,19 +5,19 @@ const { respond } = require('../../ui');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('removereact')
-        .setDescription('Remove one of the bot reactions from a message.')
+        .setDescription('Remove one of the bot reactions from a message')
         .setDMPermission(false)
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
         .addStringOption(option =>
             option
                 .setName('emoji')
-                .setDescription('The emoji reaction to remove.')
+                .setDescription('The emoji reaction to remove')
                 .setRequired(true)
         )
         .addStringOption(option =>
             option
                 .setName('message_id')
-                .setDescription('The ID of the message to remove the reaction from.')
+                .setDescription('The ID of the message to remove the reaction from')
                 .setRequired(true)
         ),
 

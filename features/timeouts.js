@@ -21,7 +21,7 @@ const now = () => `<t:${Math.floor(Date.now() / 1000)}:R>`;
 
 async function timeoutMember({ guild, member, moderator, target, durationText, reason }) {
     if (target.id === moderator.id) return { error: "You can't timeout yourself." };
-    if (!target.moderatable) return { error: 'I can’t timeout that user.' };
+    if (!target.moderatable) return { error: 'I can\'t timeout that user.' };
     if (!canModerate(member, target)) return { error: `You can't timeout someone with the same or higher role than you. ${SMIRK}` };
 
     const ms = parseSimpleDuration(durationText, 'mhd');

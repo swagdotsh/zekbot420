@@ -4,6 +4,7 @@ const EMOJI = {
     smirk: '<:smirk2:1498272372539785286>',
     loading: '<a:spinbot420:1498959085427490937>',
     ok: '✅',
+    timeout: '<:timeout:1370370278873497710>',
     x: '<:x_:1575426864107884574>',
     instagram: '<:insta:1575426628769808414>',
     tiktok: '<:tt:1575844213768196116>',
@@ -14,8 +15,8 @@ const EMOJI = {
 
 const emojiUrl = (emoji) => `https://cdn.discordapp.com/emojis/${emoji.match(/:(\d+)>$/)[1]}.png`;
 
-const ok = (text) => `${EMOJI.ok} ${text}`;
-const fail = (text) => `${text} ${EMOJI.smirk}`;
+const ok = (text) => (String(text).startsWith(EMOJI.ok) ? text : `${EMOJI.ok} ${text}`);
+const fail = (text) => (String(text).includes(EMOJI.smirk) ? text : `${text} ${EMOJI.smirk}`);
 const loading = (text) => `${EMOJI.loading} ${text}`;
 
 function showLoadingOnDefer(interaction, defaultText = 'Working on it...') {
@@ -41,7 +42,7 @@ function showLoadingOnDefer(interaction, defaultText = 'Working on it...') {
 }
 
 function respond(interaction, result, { ephemeral = false } = {}) {
-    if (result.error) return interaction.reply({ content: result.error, flags: MessageFlags.Ephemeral });
+    if (result.error) return interaction.reply({ content: fail(result.error), flags: MessageFlags.Ephemeral });
     return interaction.reply(ephemeral ? { ...result, flags: MessageFlags.Ephemeral } : result);
 }
 

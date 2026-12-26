@@ -1,4 +1,5 @@
 const { stopSession, voiceChannelBlocker } = require('../../musicPlayer');
+const { ok } = require('../../ui');
 
 module.exports = {
     name: 'stop',
@@ -10,7 +11,7 @@ module.exports = {
 
         try {
             stopSession(message.client, message.guild.id);
-            return message.reply('Stopped playback and cleared queue.');
+            return message.reply(ok('Stopped playback and cleared queue.'));
         } catch (err) {
             console.error('stop command error:', err);
             return message.reply('Failed to stop playback. <:smirk2:1498272372539785286>');

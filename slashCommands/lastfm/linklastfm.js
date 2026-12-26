@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 
 const { sql } = require('../../db');
+const { fail } = require('../../ui');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -14,7 +15,7 @@ module.exports = {
 
         if (rows[0]) {
             return interaction.reply({
-                content: `You're already logged in as **${rows[0].lastfm_username}**!`,
+                content: fail(`You're already logged in as **${rows[0].lastfm_username}**!`),
                 flags: MessageFlags.Ephemeral
             });
         }

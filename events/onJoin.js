@@ -107,10 +107,10 @@ module.exports = (client) => {
                         name: 'quick setup commands',
                         value: [
                             `\`${currentPrefix()}help\` — view help and command links`,
-                            `\`${currentPrefix()}welcomesetup\` — setup welcome messages`,
-                            `\`${currentPrefix()}setupjail\` — setup the jail system`,
-                            `\`${currentPrefix()}voicemaster\` — set up temporary voice channels (VoiceMaster chanels)`,
-                            `\`${currentPrefix()}modlog\` — setup & configure moderation logging`,
+                            `\`${currentPrefix()}welcomesetup\` — set up welcome messages`,
+                            `\`${currentPrefix()}setupjail\` — set up the jail system`,
+                            `\`${currentPrefix()}voicemaster\` — set up temporary voice channels (VoiceMaster)`,
+                            `\`${currentPrefix()}modlog\` — set up moderation logging`,
                         ].join('\n'),
                     }
                 )

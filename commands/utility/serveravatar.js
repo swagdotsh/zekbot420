@@ -1,10 +1,12 @@
+const { fail } = require('../../ui');
+
 module.exports = {
     name: 'serveravatar',
     aliases: ['sav'],
 
     async execute(message) {
         if (!message.guild) {
-            return message.reply('This command can only be used in a server.');
+            return message.reply(fail('This command can only be used in a server.'));
         }
 
         const target = message.mentions.members.first() || message.member;

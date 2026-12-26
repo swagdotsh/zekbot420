@@ -7,7 +7,7 @@ const {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('serveravatar')
-        .setDescription('Show a user’s server-specific profile picture')
+        .setDescription('Show a user\'s server-specific profile picture')
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(0)
         .addUserOption((option) =>

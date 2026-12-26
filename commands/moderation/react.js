@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { addReaction } = require('../../features/reactions');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'react',
@@ -18,7 +19,7 @@ module.exports = {
                 usage: `Usage: \`${prefix}react [emoji] [message ID]\` or reply to a message with \`${prefix}react [emoji]\`.`,
             },
         });
-        if (result.error) return message.reply(result.error);
+        if (result.error) return message.reply(fail(result.error));
         return message.react('✅').catch(() => {});
     },
 };

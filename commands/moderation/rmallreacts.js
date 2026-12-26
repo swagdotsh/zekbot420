@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { removeAllReactions } = require('../../features/reactions');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'removeallreacts',
@@ -17,7 +18,7 @@ module.exports = {
                 usage: `Usage: \`${prefix}removeallreacts [message ID]\` or reply to a message with \`${prefix}removeallreacts\`.`,
             },
         });
-        if (result.error) return message.reply(result.error);
+        if (result.error) return message.reply(fail(result.error));
         return message.react('✅').catch(() => {});
     },
 };

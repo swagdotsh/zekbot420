@@ -193,7 +193,7 @@ Content-Type: application/json
 { "channelId": "1111", "minDays": 3 }
 ```
 
-Send `null` to clear a field (for example a channel, which turns that feature off).
+Send `null` to clear a field (for example a channel, which turns that feature off). Numbers and choices go back to their default. Roles the bot hands out have to be below the person's highest role, and deleted roles and channels are dropped from lists when they're saved.
 
 ### Jail
 
@@ -258,16 +258,23 @@ Both answer with the same object as `GET`. Like `/jail`, you can't jail yourself
 | `downloads` | Whether members can download videos with `/download` (off by default) | Manage Server |
 | `modlog` | The mod log channel | Administrator |
 | `trap` | Roles that can post in the trap channel without being banned. The channel and ban count are read only | Manage Server |
-| `leveling` | On or off, level-up channel, XP per message, leaderboard and level roles (`roles` is a `list` of `{ level, roleId }`). Turning it off keeps XP and level roles but resets the other settings | Manage Server |
+| `leveling` | On or off, level-up channel, XP per message (5-45, like `/setup leveling`), leaderboard and level roles (`roles` is a `list` of `{ level, roleId }`). Turning it off keeps XP and level roles but resets the other settings | Manage Server |
 | `starboard` | Channel (empty turns it off), reactions needed, self-stars and the emoji | Manage Server |
-| `birthdays` | The announcement channel and birthday role | Manage Roles |
+| `birthdays` | The announcement channel and birthday role | Manage Server and Manage Roles |
 | `tickets` | On or off (`setUp`), category, support roles, transcript log channel, open tickets per member and the "Open a ticket" panel channel. Turning it on needs at least one support role, and makes a category and log channel when those are empty. The category can only be picked when turning it on. Changing support roles updates who can see the category and log channel, and changing `panelChannelId` posts a new panel and deletes the old one (empty removes it). Turning it off keeps open tickets until they're closed | Manage Server |
 | `tts` | An extra text channel read out by `/tts`, besides the voice channel's chat | Manage Server |
-| `stickyRoles` | On or off and the roles members get back when they rejoin | Manage Roles |
+| `stickyRoles` | On or off and the roles members get back when they rejoin | Manage Server |
 | `sportsAlerts` | Where NFL and NBA follow pings go for members who made this their home server (empty = DMs) | Manage Server |
 | `reactionMute` | On or off (`setUp`) and the role. Turning it on blocks reactions for the role in every channel, using `roleId` or a new "Reaction Muted" role when it's empty. The role can only be picked when turning it on. Turning it off deletes the role if the bot made it, or lifts the block from a role you picked | Manage Roles |
 | `voicemaster` | On or off (`setUp`) and the category. Turning it on needs `categoryId` and makes the Join to Create channel there (`joinChannelId`, read only). Changing the category moves that channel. Turning it off deletes it and every temporary channel | Administrator |
 | `jail` | On or off (`setUp`). Turning it on makes a "Jailed" role and a `#jail` channel (`roleId` and `channelId`, read only) and hides every other channel from the role. Turning it off releases everyone in jail and deletes the role and channel. Jailing members is done with the [jail endpoints](#jail) | Manage Server |
+| `appeals` | The ban appeal channel, role to ping, days to wait after a denied appeal and the questions | Ban Members |
+| `badges` | The badge role, whether the server tag counts, the status text to look for and the log channel | Manage Roles |
+| `boosterRoles` | Whether boosters can make their own role, and which role new ones go above | Manage Roles |
+| `antinuke` | On or off, the punishment, the alert channel and which extra protections run. Only the server owner and people they trust can change it | Administrator |
+| `roleCaps` | How many members can have a role (`caps` is a `list` of `{ roleId, max }`) | Manage Roles |
+| `punishmentMessages` | The message for each punishment and whether it's sent | Manage Server |
+| `autoresponder` | Auto responses (`responses` is a `list` of `{ trigger, response, match, reply }`). `response` can only be empty for one that reacts with an emoji, which is set with `/autoresponder add` | Manage Server |
 
 Field types:
 

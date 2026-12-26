@@ -5,7 +5,7 @@ const {
     InteractionContextType,
     MessageFlags
 } = require('discord.js');
-const { ok, fail } = require('../../ui');
+const { fail } = require('../../ui');
 const { unsetupVoiceMaster } = require('./_vmManager');
 
 module.exports = {

@@ -1,11 +1,12 @@
 const { EmbedBuilder } = require('discord.js');
+const { fail } = require('../../ui');
 
 module.exports = {
   name: 'rs',
   aliases: ['reactionsnipe'],
   execute(message) {
     const snipe = message.client.reactionSnipes.get(message.channel.id);
-    if (!snipe) return message.reply('No reactions to snipe.');
+    if (!snipe) return message.reply(fail('No reactions to snipe.'));
 
     const timeAgo = Date.now() - snipe.time;
     const seconds = Math.floor(timeAgo / 1000) % 60;
@@ -18,7 +19,7 @@ module.exports = {
     else formattedTime = `${seconds}s ago`;
 
     const embed = new EmbedBuilder()
-      .setColor('Random')
+      .setColor(0x5865f2)
       .setDescription("**"+snipe.user+"** reacted to:\n\""+snipe.message+"\"\nwith **"+snipe.emoji+"**")
       .setFooter({ text: `Message by ${snipe.messageAuthor} • ${formattedTime}` })
       .setTimestamp();

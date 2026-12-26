@@ -1,4 +1,4 @@
-const { getUser, getConfig } = require('../../leveling');
+const { getUser } = require('../../leveling');
 
 function xpForNextLevel(level) {
     return 500 * (level + 1);

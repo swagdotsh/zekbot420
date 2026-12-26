@@ -1,6 +1,7 @@
 
 const { sql } = require('../../db');
 const { forgetLinkedUsername } = require('../../features/lastfm');
+const { fail } = require('../../ui');
 
 module.exports = {
     name: 'disconnectfm',
@@ -8,7 +9,7 @@ module.exports = {
     async execute(message) {
         const rows = await sql`SELECT lastfm_username FROM lastfm_connections WHERE discord_id = ${message.author.id}`
 
-        if (!rows[0]) return message.reply("You don't have a last.fm account linked!")
+        if (!rows[0]) return message.reply(fail("You don't have a last.fm account linked!"))
 
         await sql`DELETE FROM lastfm_connections WHERE discord_id = ${message.author.id}`
         forgetLinkedUsername(message.author.id)

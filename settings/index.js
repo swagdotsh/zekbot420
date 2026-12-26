@@ -257,8 +257,8 @@ defineSection({
     fields: [
         { key: 'enabled', type: 'boolean', label: 'Enabled', default: false },
         { key: 'channelId', type: 'channel', label: 'Level-up announcement channel (empty = where they leveled up)', default: null, botNeeds: LOG_CHANNEL_NEEDS },
-        { key: 'xpMin', type: 'number', label: 'Least XP per message', default: 10, min: 1, max: 1000, integer: true },
-        { key: 'xpMax', type: 'number', label: 'Most XP per message', default: 30, min: 1, max: 1000, integer: true },
+        { key: 'xpMin', type: 'number', label: 'Least XP per message', default: 10, min: leveling.XP_LIMITS.min, max: leveling.XP_LIMITS.max - 1, integer: true },
+        { key: 'xpMax', type: 'number', label: 'Most XP per message', default: 30, min: leveling.XP_LIMITS.min + 1, max: leveling.XP_LIMITS.max, integer: true },
         { key: 'leaderboard', type: 'boolean', label: 'Leaderboard', default: true },
         {
             key: 'roles', type: 'list', label: 'Level roles', default: [], maxItems: 50, uniqueBy: 'level',
@@ -268,7 +268,14 @@ defineSection({
             ],
         },
     ],
-    validate: (values) => (values.xpMin > values.xpMax ? { message: 'Least XP per message can\'t be more than the most.', field: 'xpMin' } : null),
+    validate: (values, { before, changes }) => {
+        if (!values.enabled && !before.enabled) {
+            const changed = ['channelId', 'xpMin', 'xpMax', 'leaderboard'].find((key) => key in changes && changes[key] !== before[key]);
+            if (changed) return { message: 'Turn leveling on to change this.', field: changed };
+        }
+        if (!('xpMin' in changes) && !('xpMax' in changes)) return null;
+        return values.xpMin >= values.xpMax ? { message: 'Least XP per message has to be lower than the most.', field: 'xpMin' in changes ? 'xpMin' : 'xpMax' } : null;
+    },
     load: async (guildId) => {
         const [config, roles] = await Promise.all([leveling.getConfig(guildId), leveling.getLevelRoles(guildId)]);
         return {
@@ -310,8 +317,8 @@ defineSection({
     ],
     load: async (guildId) => {
         const config = await starboard.readConfig(guildId);
-        const { id, name } = config.reactionEmoji;
-        return { channelId: config.channelId, threshold: config.threshold, allowSelf: config.allowSelf, emoji: id ? `<:${name}:${id}>` : name };
+        const { id, name, animated } = config.reactionEmoji;
+        return { channelId: config.channelId, threshold: config.threshold, allowSelf: config.allowSelf, emoji: id ? `<${animated ? 'a' : ''}:${name}:${id}>` : name };
     },
     save: (guildId, values) => starboard.updateConfig(guildId, (config) => {
         if ('channelId' in values) config.channelId = values.channelId;
@@ -327,6 +334,7 @@ defineSection({
     label: 'Birthdays',
     description: 'Members set their birthday with /birthday set. On the day they get the birthday role and an announcement.',
     permission: 'ManageRoles',
+    alsoNeeds: ['ManageGuild'],
     fields: [
         { key: 'channelId', type: 'channel', label: 'Announcement channel (empty = off)', default: null },
         { key: 'roleId', type: 'role', label: 'Birthday role', default: null, assignable: true },
@@ -448,7 +456,7 @@ defineSection({
     id: 'stickyRoles',
     label: 'Sticky roles',
     description: 'Members who leave and come back get these roles back.',
-    permission: 'ManageRoles',
+    permission: 'ManageGuild',
     fields: [
         { key: 'enabled', type: 'boolean', label: 'Enabled', default: false },
         { key: 'roles', type: 'roles', label: 'Sticky roles', default: [], maxItems: 25, assignable: true },
@@ -726,6 +734,19 @@ defineSection({
 });
 
 const autoresponder = require('../autoresponder');
+const triggerKey = (r) => r.trigger.trim().toLowerCase();
+
+function matchPreviousResponses(previous, next) {
+    const byTrigger = new Map(previous.map((r) => [triggerKey(r), r]));
+    const kept = new Set(next.map(triggerKey));
+    return (r, index) => {
+        const same = byTrigger.get(triggerKey(r));
+        if (same) return same;
+        const renamed = previous.length === next.length ? previous[index] : null;
+        return renamed && !kept.has(triggerKey(renamed)) ? renamed : null;
+    };
+}
+
 defineSection({
     id: 'autoresponder',
     label: 'Auto responses',
@@ -735,7 +756,7 @@ defineSection({
             key: 'responses', type: 'list', label: 'Responses', default: [], maxItems: autoresponder.MAX_RESPONSES,
             fields: [
                 { key: 'trigger', type: 'string', label: 'Trigger', required: true, maxLength: 200 },
-                { key: 'response', type: 'text', label: 'Response', required: true, maxLength: 2000 },
+                { key: 'response', type: 'text', label: 'Response', maxLength: 2000 },
                 {
                     key: 'match', type: 'enum', label: 'Match', default: 'contains',
                     options: Object.entries(autoresponder.MATCH_TYPES).map(([value, label]) => ({ value, label: `Message ${label} the trigger` })),
@@ -744,16 +765,27 @@ defineSection({
             ],
         },
     ],
+    validate: async (_values, { guildId, changes }) => {
+        if (!changes.responses) return null;
+        const seen = new Set();
+        const previousFor = matchPreviousResponses((await autoresponder.store.get(guildId)).responses, changes.responses);
+        for (const [index, r] of changes.responses.entries()) {
+            if (seen.has(triggerKey(r))) return { message: `There are two responses for "${r.trigger}".`, field: 'responses' };
+            seen.add(triggerKey(r));
+            if (!r.response && !previousFor(r, index)?.react) return { message: `"${r.trigger}" needs a response.`, field: 'responses' };
+        }
+        return null;
+    },
     load: async (guildId) => {
         const config = await autoresponder.store.get(guildId);
         return { responses: config.responses.map(({ trigger, response, match, reply }) => ({ trigger, response: response ?? '', match, reply })) };
     },
     save: (guildId, values, { actor }) => autoresponder.store.update(guildId, (data) => {
         if (!('responses' in values)) return;
-        const previous = new Map(data.responses.map((r) => [r.trigger.toLowerCase(), r]));
-        data.responses = values.responses.map((r) => ({
+        const previousFor = matchPreviousResponses(data.responses, values.responses);
+        data.responses = values.responses.map((r, index) => ({
             react: null, channels: [], deleteTrigger: false, createdBy: actor?.id ?? null,
-            ...(previous.get(r.trigger.toLowerCase()) ?? {}),
+            ...(previousFor(r, index) ?? {}),
             trigger: r.trigger,
             response: r.response,
             match: r.match ?? 'contains',

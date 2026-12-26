@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../../prefix');
 const { setupJail } = require('../../../features/jail');
+const { fail } = require('../../../ui');
 
 module.exports = {
     name: 'setupjail',
@@ -13,6 +14,6 @@ module.exports = {
             guild: message.guild,
             manageHint: `Use \`${prefix}jail @user <duration>\`, \`${prefix}unjail @user\`, or \`${prefix}unsetupjail\` to manage it.`,
         });
-        return message.reply(result.error ?? result);
+        return message.reply(result.error ? fail(result.error) : result);
     },
 };

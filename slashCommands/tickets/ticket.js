@@ -17,6 +17,7 @@ const {
     setTicketAccess,
     updateTicketSettings,
 } = require('../../ticketHandler');
+const { ok, fail } = require('../../ui');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 const ephemeral = MessageFlags.Ephemeral;
@@ -158,7 +159,7 @@ module.exports = {
                 if (sub === 'panel') {
                     const channel = interaction.options.getChannel('channel') ?? interaction.channel;
                     const result = await postPanel(channel);
-                    return interaction.reply({ content: result.error ?? `Posted the ticket panel in ${channel}.`, flags: ephemeral });
+                    return interaction.reply({ content: result.error ? fail(result.error) : `Posted the ticket panel in ${channel}.`, flags: ephemeral });
                 }
 
                 await interaction.deferReply({ flags: ephemeral });
@@ -169,7 +170,7 @@ module.exports = {
                     supportRoleIds: roleIds,
                     setupBy: interaction.user.tag,
                 });
-                if (result.error) return interaction.editReply(result.error);
+                if (result.error) return interaction.editReply(fail(result.error));
 
                 return interaction.editReply(
                     `✅ Tickets are set up!\n` +
@@ -188,32 +189,32 @@ module.exports = {
 
             if (sub === 'close') {
                 if (interaction.user.id !== ticket.opener_id && !staff) {
-                    return interaction.reply({ content: 'Only the person who opened this ticket or staff can close it.', flags: ephemeral });
+                    return interaction.reply({ content: fail('Only the person who opened this ticket or staff can close it.'), flags: ephemeral });
                 }
                 await interaction.deferReply({ flags: ephemeral });
                 const result = await closeTicket(interaction.client, ticket, interaction.user, interaction.options.getString('reason')?.trim());
-                return interaction.editReply(result.error ?? 'Ticket closed.').catch(() => {});
+                return interaction.editReply(result.error ? fail(result.error) : 'Ticket closed.').catch(() => {});
             }
 
             if (!staff) return interaction.reply({ content: `Only staff can do that. ${SMIRK}`, flags: ephemeral });
 
             if (sub === 'claim') {
                 const result = await claimTicket(interaction.guild, ticket, interaction.member);
-                if (result.error) return interaction.reply({ content: result.error, flags: ephemeral });
+                if (result.error) return interaction.reply({ content: fail(result.error), flags: ephemeral });
                 return interaction.reply({ content: `🙋 **${interaction.member.displayName}** claimed this ticket.`, allowedMentions: { parse: [] } });
             }
 
             if (sub === 'rename') {
                 const name = interaction.options.getString('name').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-_]/g, '');
-                if (!name) return interaction.reply({ content: 'That name has no usable characters.', flags: ephemeral });
+                if (!name) return interaction.reply({ content: fail('That name has no usable characters.'), flags: ephemeral });
                 await interaction.deferReply();
                 await interaction.channel.setName(name, `Renamed by ${interaction.user.tag}`);
-                return interaction.editReply(`Renamed this ticket to **${name}**.`);
+                return interaction.editReply(ok(`Renamed this ticket to **${name}**.`));
             }
 
             const user = interaction.options.getUser('user');
             const result = await setTicketAccess(interaction.channel, ticket, user, sub === 'add');
-            if (result.error) return interaction.reply({ content: result.error, flags: ephemeral });
+            if (result.error) return interaction.reply({ content: fail(result.error), flags: ephemeral });
             return interaction.reply(sub === 'add' ? `Added ${user} to this ticket.` : `Removed **${user.tag}** from this ticket.`);
         } catch (err) {
             console.error(`/ticket ${sub} failed:`, err);

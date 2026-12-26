@@ -1,4 +1,4 @@
-const { currentPrefix } = require('./prefix');
+const { getPrefix } = require('./prefix');
 const { sql } = require('./db');
 const {
     ActionRowBuilder,
@@ -16,6 +16,7 @@ const {
 } = require('discord.js');
 const { createTranscript, ExportReturnType, TranscriptImageDownloader } = require('discord-html-transcripts');
 const { logTicketEvent } = require('./log');
+const { fail } = require('./ui');
 
 const SMIRK = '<:smirk2:1498272372539785286>';
 const OPEN_COOLDOWN_MS = 60 * 1000;
@@ -155,7 +156,7 @@ async function setupTickets(guild, { categoryId = null, logChannelId = null, sup
     const roles = supportRoleIds
         .map(id => guild.roles.cache.get(id))
         .filter(role => role && role.id !== guild.roles.everyone.id);
-    if (!roles.length) return { error: `Give at least one support role, like \`${currentPrefix()}ticketsetup @Support\`. ${SMIRK}` };
+    if (!roles.length) return { error: `Give at least one support role, like \`${getPrefix(guild.id)}ticketsetup @Support\`. ${SMIRK}` };
 
     const me = guild.members.me;
     if (!me.permissions.has([PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles])) {
@@ -233,7 +234,7 @@ async function updateTicketSettings(guild, { supportRoleIds, logChannelId, maxOp
 async function postPanel(channel) {
     if (channel.guildId == null) return { error: `Pick a channel in this server. ${SMIRK}` };
     const config = await getTicketConfig(channel.guildId);
-    if (!config) return { error: `Tickets aren't set up yet. Run \`${currentPrefix()}ticketsetup @SupportRole\` first. ${SMIRK}` };
+    if (!config) return { error: `Tickets aren't set up yet. Run \`${getPrefix(channel.guildId)}ticketsetup @SupportRole\` first. ${SMIRK}` };
     if (!channel.isTextBased() || missingBotPerms(channel, [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
         return { error: `I can't post in ${channel}, I need **Send Messages** and **Embed Links** there. ${SMIRK}` };
     }
@@ -274,7 +275,7 @@ async function openTicket(guild, member, reason) {
     }
 
     const category = guild.channels.cache.get(config.category_id);
-    if (category?.type !== ChannelType.GuildCategory) return { error: `The ticket category is gone, ask staff to run \`${currentPrefix()}ticketsetup\` again. ${SMIRK}` };
+    if (category?.type !== ChannelType.GuildCategory) return { error: `The ticket category is gone, ask staff to run \`${getPrefix(guild.id)}ticketsetup\` again. ${SMIRK}` };
     if (category.children.cache.size >= MAX_CATEGORY_CHANNELS) return { error: `There are too many open tickets right now, try again later. ${SMIRK}` };
 
     const [{ number }] = await sql`
@@ -551,14 +552,14 @@ async function handleTicketInteraction(interaction) {
 
         const existing = await sql`SELECT channel_id FROM tickets WHERE guild_id = ${interaction.guildId} AND opener_id = ${interaction.user.id} AND status = 'open'`;
         if (existing.length >= config.max_open_per_user) {
-            await interaction.reply({ content: `You already have an open ticket: <#${existing[0].channel_id}>`, flags: ephemeral });
+            await interaction.reply({ content: fail(`You already have an open ticket: <#${existing[0].channel_id}>`), flags: ephemeral });
             return true;
         }
 
         const key = `${interaction.guildId}:${interaction.user.id}`;
         const waited = Date.now() - (openCooldowns.get(key) ?? 0);
         if (waited < OPEN_COOLDOWN_MS) {
-            await interaction.reply({ content: `Slow down, you can open another ticket in ${Math.ceil((OPEN_COOLDOWN_MS - waited) / 1000)}s.`, flags: ephemeral });
+            await interaction.reply({ content: fail(`Slow down, you can open another ticket in ${Math.ceil((OPEN_COOLDOWN_MS - waited) / 1000)}s.`), flags: ephemeral });
             return true;
         }
 
@@ -570,19 +571,19 @@ async function handleTicketInteraction(interaction) {
         await interaction.deferReply({ flags: ephemeral });
         openCooldowns.set(`${interaction.guildId}:${interaction.user.id}`, Date.now());
         const result = await openTicket(interaction.guild, interaction.member, interaction.fields.getTextInputValue('reason').trim());
-        await interaction.editReply(result.error ?? `Your ticket is open: ${result.channel}`);
+        await interaction.editReply(result.error ? fail(result.error) : `Your ticket is open: ${result.channel}`);
         return true;
     }
 
     const ticket = await getTicket(Number(id));
     if (!ticket || ticket.status !== 'open') {
-        await interaction.reply({ content: 'This ticket is already closed.', flags: ephemeral }).catch(() => {});
+        await interaction.reply({ content: fail('This ticket is already closed.'), flags: ephemeral }).catch(() => {});
         return true;
     }
 
     if (action === 'claim') {
         const result = await claimTicket(interaction.guild, ticket, interaction.member);
-        if (result.error) await interaction.reply({ content: result.error, flags: ephemeral });
+        if (result.error) await interaction.reply({ content: fail(result.error), flags: ephemeral });
         else await interaction.reply({ content: `🙋 **${interaction.member.displayName}** claimed this ticket.`, allowedMentions: { parse: [] } });
         return true;
     }
@@ -590,7 +591,7 @@ async function handleTicketInteraction(interaction) {
     if (action === 'close' && interaction.isButton()) {
         const config = await getTicketConfig(interaction.guildId);
         if (interaction.user.id !== ticket.opener_id && !(config && isStaff(interaction.member, config))) {
-            await interaction.reply({ content: 'Only the person who opened this ticket or staff can close it.', flags: ephemeral });
+            await interaction.reply({ content: fail('Only the person who opened this ticket or staff can close it.'), flags: ephemeral });
             return true;
         }
         await interaction.showModal(reasonModal(`ticket:closemodal:${ticket.id}`, `Close ticket ${ticketName(ticket.number)}`, 'Reason for closing (optional)', false));
@@ -600,7 +601,7 @@ async function handleTicketInteraction(interaction) {
     if (action === 'closemodal' && interaction.isModalSubmit()) {
         await interaction.deferReply({ flags: ephemeral });
         const result = await closeTicket(interaction.client, ticket, interaction.user, interaction.fields.getTextInputValue('reason').trim());
-        await interaction.editReply(result.error ?? 'Ticket closed.').catch(() => {});
+        await interaction.editReply(result.error ? fail(result.error) : 'Ticket closed.').catch(() => {});
         return true;
     }
 

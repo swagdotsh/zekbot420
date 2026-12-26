@@ -107,7 +107,7 @@ module.exports = {
         const lines = config.responses.map((r, i) => {
             const extras = [r.react ? `reacts ${/^\d+$/.test(r.react) ? `<:e:${r.react}>` : r.react}` : null, r.channels?.length ? `in <#${r.channels[0]}>` : null, r.deleteTrigger ? 'deletes the trigger' : null].filter(Boolean);
             const preview = r.response ? ` → ${r.response.replace(/\n/g, ' ').slice(0, 80)}${r.response.length > 80 ? '…' : ''}` : '';
-            return `\`${i + 1}.\` ${MATCH_TYPES[r.match]} **${r.trigger.slice(0, 60)}**${preview}${extras.length ? `\n-# ${extras.join(' · ')}` : ''}`;
+            return `\`${i + 1}.\` ${MATCH_TYPES[r.match]} **${r.trigger.slice(0, 60)}**${preview}${extras.length ? `\n-# ${extras.join(' - ')}` : ''}`;
         });
         const embed = new EmbedBuilder()
             .setColor(0x5865f2)

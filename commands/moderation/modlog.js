@@ -1,5 +1,6 @@
 const { currentPrefix } = require('../../prefix');
 const { readModlogConfig, updateModlogConfig } = require('../../features/modlogConfig');
+const { ok, fail } = require('../../ui');
 
 function normalizeName(s) {
   return (s ?? '').toString().replace(/\s+/g, '').toLowerCase();
@@ -40,7 +41,7 @@ module.exports = {
 
     if (['off', 'disable', 'none', 'clear', 'reset'].includes(input.toLowerCase())) {
       await updateModlogConfig(guildId, { channelId: null });
-      return message.reply({ content: 'Modlog has been disabled for this server.' });
+      return message.reply({ content: ok('Modlog has been disabled for this server.') });
     }
 
     const channelId = extractChannelId(input);
@@ -56,11 +57,11 @@ module.exports = {
     }
 
     if (!channel) {
-      return message.reply({ content: 'Could not find that channel. Please check the name/ID.' });
+      return message.reply({ content: fail('Could not find that channel. Please check the name/ID.') });
     }
 
     if (!channel.isTextBased?.() || channel.isDMBased?.()) {
-      return message.reply({ content: 'Please choose a server text channel (not a category/voice/DM).' });
+      return message.reply({ content: fail('Please choose a server text channel (not a category/voice/DM).') });
     }
 
     const config = await readModlogConfig(guildId);
@@ -73,6 +74,6 @@ module.exports = {
 
     await updateModlogConfig(guildId, { channelId: channel.id });
 
-    return message.reply({ content: `Modlog channel has been set to ${channel}.` });
+    return message.reply({ content: ok(`Modlog channel has been set to ${channel}.`) });
   },
 };
