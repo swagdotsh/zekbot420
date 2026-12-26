@@ -27,8 +27,8 @@ const SECTIONS = [
     },
     {
         title: 'Community',
-        intro: 'Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member\'s `/time timezone` (UTC if they haven\'t set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`.',
-        commands: ['streak', 'confess', 'confession', 'bumpreminder', 'level', 'birthday', 'giveaway', 'starboard', 'stickyroles', 'autoresponder', 'badge'],
+        intro: 'Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member\'s `/time timezone` (UTC if they haven\'t set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`. Counting is off until `/setup counting`: members send the next number one at a time, milestones like 100 and every 1,000 are celebrated, and a wrong number or counting twice in a row starts over from 1.',
+        commands: ['streak', 'counting', 'confess', 'confession', 'bumpreminder', 'level', 'birthday', 'giveaway', 'starboard', 'stickyroles', 'autoresponder', 'badge'],
     },
     {
         title: 'Remix',

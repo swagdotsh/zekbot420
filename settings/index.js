@@ -155,6 +155,24 @@ defineSection({
     save: (guildId, values) => streakStore.update(guildId, (data) => { Object.assign(data, values); }),
 });
 
+const counting = require('../counting');
+defineSection({
+    id: 'counting',
+    label: 'Counting',
+    description: 'Members count up from 1 together in a channel. Milestones are celebrated, and a mistake starts the count over. Changing the channel also starts it over, but the record is kept.',
+    fields: [
+        { key: 'channelId', type: 'channel', label: 'Counting channel (empty = off)', default: null, channelTypes: [ChannelType.GuildText], botNeeds: counting.NEEDS },
+        { key: 'allowRepeats', type: 'boolean', label: 'Let the same person count twice in a row', default: false },
+        { key: 'count', type: 'number', label: 'Current count', default: 0, readOnly: true },
+        { key: 'record', type: 'number', label: 'Server record', default: 0, readOnly: true },
+    ],
+    load: async (guildId) => {
+        const { channelId, allowRepeats, count, record } = await counting.store.get(guildId);
+        return { channelId, allowRepeats, count, record };
+    },
+    save: (guildId, values) => counting.configure(guildId, values),
+});
+
 defineSection({
     id: 'colorRoles',
     label: 'Color roles',

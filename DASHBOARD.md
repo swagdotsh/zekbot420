@@ -253,6 +253,7 @@ Both answer with the same object as `GET`. Like `/jail`, you can't jail yourself
 | `bumpReminders` | Bump reminders: on or off, channel, role to ping and the reminder text | Manage Server |
 | `confessions` | The confession channel | Manage Server |
 | `streaks` | The streak channel and from which day streaks are announced | Manage Server |
+| `counting` | The counting channel (`channelId`, empty = off), whether the same person can count twice in a row (`allowRepeats`), and the current `count` and `record` (read only). Changing the channel starts the count over | Manage Server |
 | `colorRoles` | The channel the color role panel is in. Changing it moves the panel, clearing it removes the panel. Colors are added with `/colorrole` | Manage Roles |
 | `boostPerks` | Roles boosters get. Adding a role gives it to current boosters, removing one takes it back from those who got it from boosting | Manage Server |
 | `downloads` | Whether members can download videos with `/download` (off by default) | Manage Server |

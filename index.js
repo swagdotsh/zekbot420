@@ -74,6 +74,7 @@ const {handleStreakMessage} = require('./streaks');
 const { showLoadingOnDefer, fail } = require('./ui');
 const activity = require('./activityStats');
 const {handleAutoresponse} = require('./autoresponder');
+const {handleCountingMessage, registerCountingEvents} = require('./counting');
 const {handleRemixMessage, registerRemixEvents, flushRemix} = require('./remix');
 const {getAlias, expandAlias} = require('./aliases');
 const {handleAppealInteraction, forgetPending: forgetPendingAppeal} = require('./appeals');
@@ -335,6 +336,7 @@ client.once('clientReady', async () => {
     startBumpReminderLoop(client);
     startVcBanLoop();
     registerRemixEvents(client);
+    registerCountingEvents(client);
     syncPerks(client).catch((error) => console.error('Failed to sync booster perks:', error));
     syncBoosterRoles(client).catch((error) => console.error('Failed to sync booster roles:', error));
     activity.startActivityTracking(client);
@@ -445,6 +447,7 @@ client.on('messageCreate', async (message) => {
         handleStreakMessage(message).catch(console.error);
         handleSocialEmbed(message).catch(console.error);
         handleRemixMessage(message).catch(console.error);
+        handleCountingMessage(message).catch(console.error);
     }
 
     if (message.author.bot) return;

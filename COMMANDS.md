@@ -113,6 +113,15 @@ Set the channel where moderation logs are sent
 
 <sub>Needs Administrator - Works in servers</sub>
 
+#### `/setup counting`
+
+Turn on a channel where members count up from 1 together
+
+- `channel` (optional, channel): Where members count (default: #counting, which I make if needed)
+- `allow_repeats` (optional, true/false): Let the same person count twice in a row (default: off)
+
+<sub>Needs Manage Server - Works in servers</sub>
+
 #### `/setup reactionmute`
 
 Set up reaction mute
@@ -238,6 +247,12 @@ Stop sending moderation logs
 Turn off reaction mute and remove its role or reaction block
 
 <sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/disable counting`
+
+Turn off the counting channel (the record is kept)
+
+<sub>Needs Manage Server - Works in servers</sub>
 
 #### `/disable remix`
 
@@ -632,7 +647,7 @@ Repost or fix the color panel
 
 ## Community
 
-Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member's `/time timezone` (UTC if they haven't set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`.
+Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member's `/time timezone` (UTC if they haven't set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`. Counting is off until `/setup counting`: members send the next number one at a time, milestones like 100 and every 1,000 are celebrated, and a wrong number or counting twice in a row starts over from 1.
 
 ### /streak
 
@@ -649,6 +664,16 @@ See your streak or someone else's
 #### `/streak leaderboard`
 
 The longest streaks going right now
+
+<sub>Works in servers</sub>
+
+### /counting
+
+See the next number, the server record and the counting rules
+
+#### `/counting`
+
+See the next number, the server record and the counting rules
 
 <sub>Works in servers</sub>
 

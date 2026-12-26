@@ -8,6 +8,7 @@ const colorRoles = require('../../colorRoles');
 const { store: streakStore } = require('../../streaks');
 const { store: downloadStore } = require('../../downloads');
 const remix = require('../../remix');
+const counting = require('../../counting');
 const { ok, fail, loading } = require('../../ui');
 
 const modlog = require('../moderation/modlog');
@@ -178,6 +179,43 @@ module.exports = defineGroup({
             },
             execute: (interaction) => modlog.runSet(interaction),
             absorbs: [modlog],
+        },
+        {
+            name: 'counting',
+            description: 'Turn on a channel where members count up from 1 together',
+            json: {
+                options: [
+                    { type: 7, name: 'channel', description: 'Where members count (default: #counting, which I make if needed)', channel_types: [ChannelType.GuildText] },
+                    { type: 5, name: 'allow_repeats', description: 'Let the same person count twice in a row (default: off)' },
+                ],
+                default_member_permissions: MANAGE_GUILD,
+            },
+            async execute(interaction) {
+                const { guild, options } = interaction;
+                const deny = (text) => interaction.reply({ content: fail(text), flags: MessageFlags.Ephemeral });
+                const current = await counting.store.get(guild.id);
+                const me = guild.members.me;
+                let channel = options.getChannel('channel') ?? guild.channels.cache.get(current.channelId)
+                    ?? guild.channels.cache.find((c) => c.type === ChannelType.GuildText && c.name === 'counting');
+                if (channel && !channel.permissionsFor(me)?.has(counting.NEEDS)) {
+                    return deny(`I need the \`View Channel\`, \`Send Messages\`, \`Add Reactions\` and \`Read Message History\` permissions in ${channel}.`);
+                }
+                if (!channel && !me.permissions.has(PermissionFlagsBits.ManageChannels)) return deny('I need the `Manage Channels` permission to make a channel. You can also pick one with `channel`.');
+
+                await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                channel ??= await guild.channels.create({
+                    name: 'counting', type: ChannelType.GuildText, topic: 'Count up from 1 together, one number per message.', reason: `Counting set up by ${interaction.user.tag}`,
+                }).catch(() => null);
+                if (!channel) return interaction.editReply(fail('I couldn\'t make the channel. Make one yourself and pick it with `channel`.'));
+
+                const allowRepeats = options.getBoolean('allow_repeats') ?? current.allowRepeats;
+                const config = await counting.configure(guild.id, { channelId: channel.id, allowRepeats });
+                if (current.channelId !== channel.id) {
+                    await channel.send(`🔢 **Let's count!** Send the next number, starting with **1**. A wrong number${allowRepeats ? '' : ' or counting twice in a row'} starts it over.`).catch(() => {});
+                }
+                return interaction.editReply(ok(`Counting is on in ${channel}. The next number is **${counting.format(config.count + 1)}**, and ${allowRepeats ? 'the same person can count twice in a row' : 'members have to take turns'}.`) +
+                    '\n-# Messages that aren\'t just a number are ignored. Anyone can check the count with `/counting`.');
+            },
         },
         { name: 'reactionmute', module: require('../moderation/rm/rmsetup') },
         {

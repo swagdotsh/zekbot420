@@ -115,6 +115,7 @@ module.exports = (client) => {
                             '`/setup starboard` — save starred messages to a channel',
                             '`/setup socialembeds` — show posts from X, Instagram and TikTok links',
                             '`/setup remix` — let me learn how the server talks and join in',
+                            '`/setup counting` — make a channel where members count together',
                         ].join('\n'),
                     }
                 )

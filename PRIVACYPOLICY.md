@@ -42,6 +42,9 @@ Remix is off unless someone with the Manage Server permission turns it on for th
 - Turning Remix off, or removing the bot from the server, deletes every stored message and image reference.
 - Nothing is sent to an outside service or shared with other servers.
 
+### e) Counting
+Counting is off unless someone with the Manage Server permission turns it on. While it's on, zekbot420 stores the current count, the server record, the counting channel's ID, and the user ID, message ID and time of the last number that counted or restarted the count. It doesn't keep a history of who counted.
+
 ## 3. How We Use Data  
 Collected data is used to:  
 - Execute bot commands  
