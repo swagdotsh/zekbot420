@@ -75,6 +75,11 @@ const SECTIONS = [
         commands: ['social'],
     },
     {
+        title: 'Stream alerts',
+        intro: 'Posts in a channel when a Twitch streamer goes live, usually within a couple of minutes. Each server can have up to 25 alerts. Needs `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in the bot\'s `.env`.',
+        commands: ['alerts'],
+    },
+    {
         title: 'Video downloads',
         intro: 'Off until someone with Manage Server runs `/setup downloads` or turns it on in the dashboard. Works for YouTube, TikTok, X and most other video sites, up to 4 minutes; videos too big for the server\'s upload limit are compressed.',
         commands: ['download'],

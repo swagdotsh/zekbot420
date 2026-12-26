@@ -75,6 +75,7 @@ const { showLoadingOnDefer, fail } = require('./ui');
 const activity = require('./activityStats');
 const {handleAutoresponse} = require('./autoresponder');
 const {handleCountingMessage, registerCountingEvents} = require('./counting');
+const {initAlertsDB, startAlertLoop} = require('./alerts');
 const {handleRemixMessage, registerRemixEvents, flushRemix} = require('./remix');
 const {getAlias, expandAlias} = require('./aliases');
 const {handleAppealInteraction, forgetPending: forgetPendingAppeal} = require('./appeals');
@@ -351,6 +352,7 @@ client.once('clientReady', async () => {
     await startupStep('TTS tables', initTtsDB, { retry: true });
     await startupStep('ticket tables', initTicketDB, { retry: true });
     await startupStep('reminder tables', initRemindersDB, { retry: true });
+    await startupStep('alert tables', initAlertsDB, { retry: true });
     await startupStep('AFK tables', initAfkDB, { retry: true });
     await startupStep('giveaway tables', giveaways.initGiveawayDB, { retry: true });
 
@@ -360,6 +362,7 @@ client.once('clientReady', async () => {
     await startupStep('NFL play loop', () => startNflPlayLoop(client));
     await startupStep('NBA game loop', () => startNbaGameLoop(client));
     await startupStep('reminder loop', () => startReminderLoop(client));
+    await startupStep('alert loop', () => startAlertLoop(client));
     await startupStep('VoiceMaster channel restore', () => restoreManagedChannels(client));
     await startupStep('welcome messages', () => require('./events/welcoming')(client));
     await startupStep('join handler', () => require('./events/onJoin')(client));

@@ -2,6 +2,8 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require('
 
 const TIMEOUT_MS = 10000;
 const LOGIN = /^\w{3,25}$/;
+const PAGE_SIZE = 100;
+const ICON = 'https://static.twitchcdn.net/assets/favicon-32-e29e246c157142c94346.png';
 const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
 let token = null;
@@ -36,13 +38,56 @@ async function helix(pathname, retry = true) {
     return response.json();
 }
 
-async function profile(input) {
+const isConfigured = () => Boolean(process.env.TWITCH_CLIENT_ID && process.env.TWITCH_CLIENT_SECRET);
+
+function parseLogin(input) {
     const text = String(input ?? '').trim().replace(/^@/, '');
     const login = (text.match(/twitch\.tv\/(\w{3,25})/i)?.[1] ?? text).toLowerCase();
-    if (!LOGIN.test(login)) return { error: 'Give a Twitch username or channel link.' };
+    return LOGIN.test(login) ? login : null;
+}
 
+async function findUser(input) {
+    const login = parseLogin(input);
+    if (!login) return { error: 'Give a Twitch username or channel link.' };
     const user = (await helix(`/users?login=${login}`)).data?.[0];
-    if (!user) return { error: `There's no Twitch channel called **${login}**.` };
+    return user ? { user } : { error: `There's no Twitch channel called **${login}**.` };
+}
+
+async function fetchByIds(pathname, key, ids) {
+    const found = [];
+    for (let i = 0; i < ids.length; i += PAGE_SIZE) {
+        const query = new URLSearchParams(ids.slice(i, i + PAGE_SIZE).map((id) => [key, id]));
+        if (key === 'user_id') query.set('first', PAGE_SIZE);
+        found.push(...((await helix(`${pathname}?${query}`)).data ?? []));
+    }
+    return found;
+}
+
+const liveStreams = (ids) => fetchByIds('/streams', 'user_id', ids);
+const usersById = async (ids) => new Map((await fetchByIds('/users', 'id', ids)).map((user) => [user.id, user]));
+const previewUrl = (stream) => `${stream.thumbnail_url.replace('{width}', '640').replace('{height}', '360')}?t=${Date.now()}`;
+
+function liveMessage(stream, user) {
+    const url = `https://twitch.tv/${stream.user_login}`;
+    const embed = new EmbedBuilder()
+        .setColor(0x9146ff)
+        .setAuthor({ name: stream.user_name, iconURL: user?.profile_image_url || ICON, url })
+        .setTitle(stream.title?.trim().slice(0, 256) || 'Untitled stream')
+        .setURL(url)
+        .addFields(
+            { name: 'Category', value: stream.game_name || 'None', inline: true },
+            { name: 'Started', value: `<t:${Math.floor(Date.parse(stream.started_at) / 1000)}:R>`, inline: true },
+        );
+    if (stream.thumbnail_url) embed.setImage(previewUrl(stream));
+    const buttons = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Watch').setURL(url),
+    );
+    return { embeds: [embed], components: [buttons] };
+}
+
+async function profile(input) {
+    const { user, error } = await findUser(input);
+    if (error) return { error };
 
     const [stream, channel, followers] = await Promise.all([
         helix(`/streams?user_id=${user.id}`).then((r) => r.data?.[0]).catch(() => null),
@@ -53,7 +98,7 @@ async function profile(input) {
     const url = `https://twitch.tv/${user.login}`;
     const embed = new EmbedBuilder()
         .setColor(stream ? 0xeb0400 : 0x9146ff)
-        .setAuthor({ name: stream ? '🔴 Live on Twitch' : 'Twitch', iconURL: 'https://static.twitchcdn.net/assets/favicon-32-e29e246c157142c94346.png' })
+        .setAuthor({ name: stream ? '🔴 Live on Twitch' : 'Twitch', iconURL: ICON })
         .setTitle(user.display_name)
         .setURL(url)
         .setThumbnail(user.profile_image_url)
@@ -71,7 +116,7 @@ async function profile(input) {
             { name: 'Viewers', value: COMPACT.format(stream.viewer_count), inline: true },
             { name: 'Started', value: `<t:${Math.floor(Date.parse(stream.started_at) / 1000)}:R>`, inline: true },
         );
-        embed.setImage(`${stream.thumbnail_url.replace('{width}', '640').replace('{height}', '360')}?t=${Date.now()}`);
+        embed.setImage(previewUrl(stream));
     } else if (channel) {
         if (channel.title) fields.push({ name: 'Last stream title', value: channel.title.slice(0, 1024) });
         if (channel.game_name) fields.push({ name: 'Last category', value: channel.game_name, inline: true });
@@ -86,4 +131,4 @@ async function profile(input) {
     return { embeds: [embed], components: [buttons] };
 }
 
-module.exports = { profile, TwitchError };
+module.exports = { profile, findUser, parseLogin, liveStreams, usersById, liveMessage, isConfigured, TwitchError };

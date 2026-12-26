@@ -18,6 +18,7 @@ Every slash command added on the `features/new-commands` branch, grouped by feat
 - [Music](#music)
 - [Movies and TV](#movies-and-tv)
 - [Social profiles](#social-profiles)
+- [Stream alerts](#stream-alerts)
 - [Video downloads](#video-downloads)
 - [Images](#images)
 - [Transcribing](#transcribing)
@@ -2071,6 +2072,38 @@ A subreddit and what's hot in it
 - `subreddit` (required, text): Subreddit name or link, like r/discordapp
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
+
+## Stream alerts
+
+Posts in a channel when a Twitch streamer goes live, usually within a couple of minutes. Each server can have up to 25 alerts. Needs `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in the bot's `.env`.
+
+### /alerts
+
+Post in a channel when a Twitch streamer goes live
+
+#### `/alerts add`
+
+Add an alert, or change the channel and role of one you have
+
+- `streamer` (required, text): Twitch username or channel link
+- `channel` (required, channel): Where to post
+- `role` (optional, role): A role to ping (default: nobody)
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/alerts remove`
+
+Remove an alert
+
+- `streamer` (required, text, suggests as you type): The streamer to stop posting about
+
+<sub>Needs Manage Server - Works in servers</sub>
+
+#### `/alerts list`
+
+See every alert in this server
+
+<sub>Needs Manage Server - Works in servers</sub>
 
 ## Video downloads
 
