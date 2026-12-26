@@ -225,6 +225,7 @@ module.exports = defineGroup({
                 options: [
                     { type: 7, name: 'channel', description: 'Where I talk (pick more in the dashboard)', channel_types: remix.TALK_CHANNEL_TYPES },
                     { type: 4, name: 'reply_chance', description: 'Percent of messages there I reply to (default: 10, 0 = none)', min_value: 0, max_value: 100 },
+                    { type: 4, name: 'react_chance', description: 'Percent of messages there I react to with emojis people use here (default: 5, 0 = none)', min_value: 0, max_value: 100 },
                     { type: 4, name: 'every_minutes', description: `Also post on my own every this many minutes, ${remix.EVERY_MINUTES.min} or more (0 = never, the default)`, min_value: 0, max_value: remix.EVERY_MINUTES.max },
                     { type: 5, name: 'reply_back', description: 'Always answer when someone mentions me or replies to one of my remixes (default: on)' },
                     { type: 5, name: 'images', description: 'Sometimes caption an image or GIF sent here instead of only talking (default: on)' },
@@ -257,6 +258,7 @@ module.exports = defineGroup({
                 if (everyMinutes !== null) changes.everyMinutes = everyMinutes;
                 for (const [key, value] of [
                     ['replyChance', options.getInteger('reply_chance')],
+                    ['reactChance', options.getInteger('react_chance')],
                     ['replyToReplies', options.getBoolean('reply_back')],
                     ['images', options.getBoolean('images')],
                 ]) if (value !== null) changes[key] = value;
@@ -266,6 +268,7 @@ module.exports = defineGroup({
                 const list = (ids) => ids.map((id) => `<#${id}>`).join(', ');
                 const talks = [
                     config.replyChance ? `reply to ${config.replyChance}% of messages` : null,
+                    config.reactChance ? `react to ${config.reactChance}% with emojis people use here` : null,
                     config.replyToReplies ? 'always answer when someone mentions or replies to me' : null,
                     config.everyMinutes ? `post every ${config.everyMinutes} minutes while people are chatting` : null,
                 ].filter(Boolean);

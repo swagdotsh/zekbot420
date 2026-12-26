@@ -79,7 +79,7 @@ Every command, with its options and permissions, is in [COMMANDS.md](COMMANDS.md
 - Roleplay commands with anime GIFs
 - Message streaks
 - Counting channel with milestones (opt-in)
-- Remix: learns how your server talks and joins in with made-up messages and captioned images (opt-in)
+- Remix: learns how your server talks and joins in with made-up messages, captioned images and emoji reactions (opt-in)
 - Anonymous confessions
 - Bump reminders
 - Twitch, YouTube and SoundCloud alerts for streams, videos and tracks, with custom messages and an optional role ping
@@ -291,7 +291,8 @@ Some features store data locally (for example: warnings/modlog/last.fm configura
 - `alerts.js` — Twitch, YouTube and SoundCloud alerts (Postgres)
 - `social/youtube.js` — YouTube channel lookups, video feeds and live checks for alerts
 - `social/soundcloud.js` — SoundCloud artist lookups and new tracks for alerts, with yt-dlp
-- `remix.js` — opt-in Markov chain chatter (settings in `data/remix.json`, learned messages in `data/<server>/remixMessages.json`, where images were sent in `remixImages.json`)
+- `remix.js` — opt-in Markov chain chatter (settings in `data/remix.json`, learned messages in `data/<server>/remixMessages.json`, where images were sent in `remixImages.json`, emojis in `remixEmojis.json`)
+- `remixEmojis.js` — finds the emojis Remix learns and picks the ones it reacts with
 - `remixImages.js` — finds and captions the images Remix reuses, with esmBot
 - `tmdb.js` — movie and TV lookups
 - `dashboard/` — the web dashboard API and Discord login (documented in DASHBOARD.md)

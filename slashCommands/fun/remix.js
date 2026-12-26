@@ -19,9 +19,13 @@ async function study(interaction) {
     if (result.failed) notes.push(`I couldn't read ${result.failed === 1 ? 'one channel' : `${result.failed} channels`}.`);
     if (result.total < remix.MIN_MESSAGES) notes.push(`I start talking at ${remix.MIN_MESSAGES}.`);
     if (result.total >= remix.MAX_MESSAGES) notes.push('That\'s the most I can keep.');
-    const found = result.images ? ` I also found ${n(result.images)} image${result.images === 1 ? '' : 's'} to caption.` : '';
+    const extras = [
+        result.images ? `${n(result.images)} image${result.images === 1 ? '' : 's'} to caption` : null,
+        result.emojis ? `${n(result.emojis)} message${result.emojis === 1 ? '' : 's'} with emojis` : null,
+    ].filter(Boolean);
+    const found = extras.length ? ` I also found ${extras.join(' and ')}.` : '';
     const summary = `I read ${n(result.scanned)} past message${result.scanned === 1 ? '' : 's'} and learned ${n(result.learned)} new one${result.learned === 1 ? '' : 's'}. I know ${n(result.total)} now.${found}`;
-    return interaction.editReply((result.learned || result.images ? ok(summary) : fail(summary)) + (notes.length ? `\n-# ${notes.join(' ')}` : ''));
+    return interaction.editReply((result.learned || extras.length ? ok(summary) : fail(summary)) + (notes.length ? `\n-# ${notes.join(' ')}` : ''));
 }
 
 async function image(interaction) {
@@ -40,12 +44,15 @@ async function status(interaction) {
     const config = await remix.store.get(interaction.guild.id);
     const count = config.enabled ? await remix.countMessages(interaction.guild.id) : 0;
     const images = config.enabled ? await remix.countImages(interaction.guild.id) : 0;
+    const emojis = config.enabled && config.reactChance ? await remix.countEmojis(interaction.guild.id) : 0;
+    const favorites = emojis ? await remix.favoriteEmojis(interaction.channel, 8) : [];
     const talks = [
         config.replyChance ? `Replies to ${config.replyChance}% of messages` : null,
         config.replyToReplies ? 'Always answers when you mention it or reply to it' : null,
         config.everyMinutes ? `Posts about every ${config.everyMinutes} minutes` : null,
     ].filter(Boolean);
     if (talks.length && config.images) talks.push('Sometimes captions an image or GIF sent here instead');
+    if (config.reactChance) talks.push(`Reacts to ${config.reactChance}% of messages with emojis people use here`);
     const embed = new EmbedBuilder()
         .setColor(0x9b59b6)
         .setTitle('🌀 Remix')
@@ -59,6 +66,11 @@ async function status(interaction) {
             { name: 'Talks in', value: mentions(config.talkChannels) || 'Nowhere', inline: true },
             { name: 'Messages learned', value: `${count.toLocaleString('en-US')} / ${remix.MAX_MESSAGES.toLocaleString('en-US')}${needed}`, inline: true },
             ...(config.images ? [{ name: 'Images remembered', value: `${images.toLocaleString('en-US')} / ${remix.MAX_IMAGES.toLocaleString('en-US')}`, inline: true }] : []),
+            ...(config.reactChance ? [{
+                name: 'Messages with emojis',
+                value: `${emojis.toLocaleString('en-US')} / ${remix.MAX_EMOJI_MESSAGES.toLocaleString('en-US')}${emojis < remix.MIN_EMOJI_MESSAGES ? `\nI start reacting at ${remix.MIN_EMOJI_MESSAGES}` : ''}${favorites.length ? `\n${favorites.join(' ')}` : ''}`,
+                inline: true,
+            }] : []),
             { name: 'You', value: config.optedOut.includes(interaction.user.id) ? 'Opted out' : 'Not opted out', inline: true },
             { name: 'When it talks', value: talks.join('\n') || 'Never' },
             { name: 'Learns from', value: config.channels.length ? mentions(config.channels) : 'The channels it talks in, and every channel @everyone can see except age-restricted ones' },
@@ -98,9 +110,10 @@ module.exports = {
         if (sub === 'forget') {
             const count = await remix.countMessages(guildId);
             const images = await remix.countImages(guildId);
-            if (!count && !images) return reply(interaction, fail('I haven\'t learned anything here yet.'));
+            const emojis = await remix.countEmojis(guildId);
+            if (!count && !images && !emojis) return reply(interaction, fail('I haven\'t learned anything here yet.'));
             await remix.clearCorpus(guildId);
-            return reply(interaction, ok(`Forgot everything I learned here (messages: ${count.toLocaleString('en-US')}, images: ${images.toLocaleString('en-US')}).`));
+            return reply(interaction, ok(`Forgot everything I learned here (messages: ${count.toLocaleString('en-US')}, images: ${images.toLocaleString('en-US')}, messages with emojis: ${emojis.toLocaleString('en-US')}).`));
         }
 
         const optingOut = sub === 'optout';
