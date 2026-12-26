@@ -127,7 +127,7 @@ Let me learn how this server talks and join in with made-up messages
 - `reply_chance` (optional, whole number): Percent of messages there I reply to (default: 10, 0 = none)
 - `every_minutes` (optional, whole number): Also post on my own every this many minutes, 5 or more (0 = never, the default)
 - `reply_back` (optional, true/false): Always answer when someone mentions me or replies to one of my remixes (default: on)
-- `dialogues` (optional, true/false): Sometimes post a short made-up conversation when posting on my own (default: on)
+- `images` (optional, true/false): Sometimes caption an image or GIF sent here instead of only talking (default: on)
 - `learn_from` (optional, channel): Only learn from this channel (pick more in the dashboard)
 - `learn_everywhere` (optional, true/false): Learn from every channel @everyone can see, except age-restricted ones (the default)
 
@@ -991,7 +991,7 @@ Stop giving out the badge role
 
 ## Remix
 
-Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it's set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it's turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot's own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.
+Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it's set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it's turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot's own server. It needs 50 messages to start and keeps the last 5,000. Sometimes it captions an image or GIF sent in those channels instead, if the bot has esmBot set up and `Attach Files`, and `/remix image` does it right away. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.
 
 ### /remix
 
@@ -1000,6 +1000,14 @@ The bot chatting with made-up messages it learned from this server
 #### `/remix status`
 
 See if remix is on, where it talks and what it learns from
+
+<sub>Works in servers</sub>
+
+#### `/remix image`
+
+Caption an image or GIF with made-up text, in a channel remix talks in
+
+- `image` (optional, file): The image to caption (default: a random one sent here before)
 
 <sub>Works in servers</sub>
 

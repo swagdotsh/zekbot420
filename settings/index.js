@@ -751,7 +751,7 @@ defineSection({
             default: 0, min: 0, max: remix.EVERY_MINUTES.max, integer: true,
             validate: (value) => (value && value < remix.EVERY_MINUTES.min ? `Use 0 to turn this off, or at least ${remix.EVERY_MINUTES.min} minutes.` : null),
         },
-        { key: 'dialogues', type: 'boolean', label: 'Sometimes post a short made-up conversation instead (timed posts only)', default: true },
+        { key: 'images', type: 'boolean', label: 'Sometimes caption an image or GIF sent in the channels it learns from instead', default: true },
         {
             key: 'channels', type: 'channels', label: 'Channels it learns from (empty = where it talks, and every channel @everyone can see except age-restricted ones)', default: [],
             maxItems: remix.MAX_CHANNELS, channelTypes: remix.CHANNEL_TYPES, botNeeds: [PermissionFlagsBits.ViewChannel], viewOnly: true,
@@ -761,7 +761,7 @@ defineSection({
     validate: (values) => (values.enabled && !values.talkChannels.length ? { message: 'Pick at least one channel for remix to talk in.', field: 'talkChannels' } : null),
     load: async (guildId) => {
         const config = await remix.store.get(guildId);
-        const settings = Object.fromEntries(['enabled', 'talkChannels', 'replyChance', 'replyToReplies', 'everyMinutes', 'dialogues', 'channels'].map((key) => [key, config[key]]));
+        const settings = Object.fromEntries(['enabled', 'talkChannels', 'replyChance', 'replyToReplies', 'everyMinutes', 'images', 'channels'].map((key) => [key, config[key]]));
         return { ...settings, learned: config.enabled ? await remix.countMessages(guildId) : 0 };
     },
     save: async (guildId, values, { guild }) => {

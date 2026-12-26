@@ -19,18 +19,33 @@ async function study(interaction) {
     if (result.failed) notes.push(`I couldn't read ${result.failed === 1 ? 'one channel' : `${result.failed} channels`}.`);
     if (result.total < remix.MIN_MESSAGES) notes.push(`I start talking at ${remix.MIN_MESSAGES}.`);
     if (result.total >= remix.MAX_MESSAGES) notes.push('That\'s the most I can keep.');
-    const summary = `I read ${n(result.scanned)} past message${result.scanned === 1 ? '' : 's'} and learned ${n(result.learned)} new one${result.learned === 1 ? '' : 's'}. I know ${n(result.total)} now.`;
-    return interaction.editReply((result.learned ? ok(summary) : fail(summary)) + (notes.length ? `\n-# ${notes.join(' ')}` : ''));
+    const found = result.images ? ` I also found ${n(result.images)} image${result.images === 1 ? '' : 's'} to caption.` : '';
+    const summary = `I read ${n(result.scanned)} past message${result.scanned === 1 ? '' : 's'} and learned ${n(result.learned)} new one${result.learned === 1 ? '' : 's'}. I know ${n(result.total)} now.${found}`;
+    return interaction.editReply((result.learned || result.images ? ok(summary) : fail(summary)) + (notes.length ? `\n-# ${notes.join(' ')}` : ''));
+}
+
+async function image(interaction) {
+    const attachment = interaction.options.getAttachment('image');
+    const problem = await remix.imageProblem(interaction.channel, attachment);
+    if (problem) return reply(interaction, fail(problem));
+
+    await interaction.deferReply({ loadingText: 'Remixing an image...' });
+    const file = await remix.imageNow(interaction.channel, attachment);
+    if (!file) return interaction.editReply(fail(attachment ? 'I couldn\'t caption that image. Try another one.' : 'I couldn\'t caption any image I can use here. Try again, or attach one.'));
+    const sent = await interaction.editReply({ content: '', files: [file], allowedMentions: { parse: [] } });
+    return remix.remember(interaction.guild.id, sent);
 }
 
 async function status(interaction) {
     const config = await remix.store.get(interaction.guild.id);
     const count = config.enabled ? await remix.countMessages(interaction.guild.id) : 0;
+    const images = config.enabled ? await remix.countImages(interaction.guild.id) : 0;
     const talks = [
         config.replyChance ? `Replies to ${config.replyChance}% of messages` : null,
         config.replyToReplies ? 'Always answers when you mention it or reply to it' : null,
         config.everyMinutes ? `Posts about every ${config.everyMinutes} minutes` : null,
     ].filter(Boolean);
+    if (talks.length && config.images) talks.push('Sometimes captions an image or GIF sent here instead');
     const embed = new EmbedBuilder()
         .setColor(0x9b59b6)
         .setTitle('🌀 Remix')
@@ -43,6 +58,7 @@ async function status(interaction) {
         embed.addFields(
             { name: 'Talks in', value: mentions(config.talkChannels) || 'Nowhere', inline: true },
             { name: 'Messages learned', value: `${count.toLocaleString('en-US')} / ${remix.MAX_MESSAGES.toLocaleString('en-US')}${needed}`, inline: true },
+            ...(config.images ? [{ name: 'Images remembered', value: `${images.toLocaleString('en-US')} / ${remix.MAX_IMAGES.toLocaleString('en-US')}`, inline: true }] : []),
             { name: 'You', value: config.optedOut.includes(interaction.user.id) ? 'Opted out' : 'Not opted out', inline: true },
             { name: 'When it talks', value: talks.join('\n') || 'Never' },
             { name: 'Learns from', value: config.channels.length ? mentions(config.channels) : 'The channels it talks in, and every channel @everyone can see except age-restricted ones' },
@@ -52,12 +68,15 @@ async function status(interaction) {
 }
 
 module.exports = {
+    getCooldown: (interaction) => (interaction.options.getSubcommand(false) === 'image' ? 8 : undefined),
     data: new SlashCommandBuilder()
         .setName('remix')
         .setDescription('The bot chatting with made-up messages it learned from this server')
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(0)
         .addSubcommand((sub) => sub.setName('status').setDescription('See if remix is on, where it talks and what it learns from'))
+        .addSubcommand((sub) => sub.setName('image').setDescription('Caption an image or GIF with made-up text, in a channel remix talks in')
+            .addAttachmentOption((opt) => opt.setName('image').setDescription('The image to caption (default: a random one sent here before)')))
         .addSubcommand((sub) => sub.setName('study').setDescription('Learn from messages already sent here (needs Manage Server)')
             .addChannelOption((opt) => opt.setName('channel').setDescription('Only read this channel (default: every channel it learns from)').addChannelTypes(...remix.TALK_CHANNEL_TYPES))
             .addIntegerOption((opt) => opt.setName('messages').setDescription(`How many to learn, up to ${remix.STUDY.max} (default: ${remix.STUDY.default})`).setMinValue(50).setMaxValue(remix.STUDY.max)))
@@ -69,6 +88,7 @@ module.exports = {
         const guildId = interaction.guild.id;
         const sub = interaction.options.getSubcommand();
         if (sub === 'status') return status(interaction);
+        if (sub === 'image') return image(interaction);
 
         if (['study', 'forget'].includes(sub) && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
             return reply(interaction, fail('You need the `Manage Server` permission to use this.'));
@@ -77,9 +97,10 @@ module.exports = {
 
         if (sub === 'forget') {
             const count = await remix.countMessages(guildId);
-            if (!count) return reply(interaction, fail('I haven\'t learned anything here yet.'));
+            const images = await remix.countImages(guildId);
+            if (!count && !images) return reply(interaction, fail('I haven\'t learned anything here yet.'));
             await remix.clearCorpus(guildId);
-            return reply(interaction, ok(`Forgot ${count === 1 ? 'the 1 message' : `all ${count.toLocaleString('en-US')} messages`} I learned here.`));
+            return reply(interaction, ok(`Forgot everything I learned here (messages: ${count.toLocaleString('en-US')}, images: ${images.toLocaleString('en-US')}).`));
         }
 
         const optingOut = sub === 'optout';

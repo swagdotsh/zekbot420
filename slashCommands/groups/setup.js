@@ -189,7 +189,7 @@ module.exports = defineGroup({
                     { type: 4, name: 'reply_chance', description: 'Percent of messages there I reply to (default: 10, 0 = none)', min_value: 0, max_value: 100 },
                     { type: 4, name: 'every_minutes', description: `Also post on my own every this many minutes, ${remix.EVERY_MINUTES.min} or more (0 = never, the default)`, min_value: 0, max_value: remix.EVERY_MINUTES.max },
                     { type: 5, name: 'reply_back', description: 'Always answer when someone mentions me or replies to one of my remixes (default: on)' },
-                    { type: 5, name: 'dialogues', description: 'Sometimes post a short made-up conversation when posting on my own (default: on)' },
+                    { type: 5, name: 'images', description: 'Sometimes caption an image or GIF sent here instead of only talking (default: on)' },
                     { type: 7, name: 'learn_from', description: 'Only learn from this channel (pick more in the dashboard)', channel_types: remix.CHANNEL_TYPES },
                     { type: 5, name: 'learn_everywhere', description: 'Learn from every channel @everyone can see, except age-restricted ones (the default)' },
                 ],
@@ -220,7 +220,7 @@ module.exports = defineGroup({
                 for (const [key, value] of [
                     ['replyChance', options.getInteger('reply_chance')],
                     ['replyToReplies', options.getBoolean('reply_back')],
-                    ['dialogues', options.getBoolean('dialogues')],
+                    ['images', options.getBoolean('images')],
                 ]) if (value !== null) changes[key] = value;
 
                 await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -234,7 +234,7 @@ module.exports = defineGroup({
                 return interaction.editReply({
                     content: ok(`Remix is on in ${list(config.talkChannels)}. ${talks.length ? `I'll ${talks.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'Every way of talking is off, so I\'ll only learn.'}`) +
                         `\nI'm learning from new messages ${config.channels.length ? `in ${list(config.channels)}` : 'there and in every channel @everyone can see, except age-restricted ones'}, and I start talking once I have ${remix.MIN_MESSAGES}. Use \`/remix study\` to learn from past messages too.` +
-                        `\n-# Tell your members it's on: I keep the last ${remix.MAX_MESSAGES.toLocaleString('en-US')} messages, and anyone can use \`/remix optout\`. Words from a channel I learn from can show up anywhere I talk.`,
+                        `\n-# Tell your members it's on: I keep the last ${remix.MAX_MESSAGES.toLocaleString('en-US')} messages${config.images ? ` and remember where the last ${remix.MAX_IMAGES} images were sent` : ''}, and anyone can use \`/remix optout\`. ${config.images ? 'Words and images' : 'Words'} from a channel I learn from can show up anywhere I talk.`,
                     allowedMentions: { parse: [] },
                 });
             },

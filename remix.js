@@ -5,8 +5,10 @@ const { readJson, writeJsonAtomic, withFileLock } = require('./jsonStore');
 const { guildFile } = require('./paths');
 const { getPrefix } = require('./prefix');
 const { CALL_NAMES } = require('./socialEmbeds');
+const remixImages = require('./remixImages');
 
 const MAX_MESSAGES = 5000;
+const MAX_IMAGES = 500;
 const MIN_MESSAGES = 50;
 const MAX_TEXT = 500;
 const MAX_WORDS = 35;
@@ -15,7 +17,8 @@ const MAX_TALK_CHANNELS = 10;
 const EVERY_MINUTES = { min: 5, max: 7 * 24 * 60 };
 const MAX_RECENT = 100;
 const REPLY_GAP_MS = 3000;
-const DIALOGUE_CHANCE = 0.25;
+const IMAGE_CHANCE = 0.25;
+const IMAGE_TRIES = 3;
 const TICK_MS = 60 * 1000;
 const STUDY = { default: 1000, max: MAX_MESSAGES, maxScanned: 10000 };
 const FLUSH_MS = 60 * 1000;
@@ -23,7 +26,6 @@ const IDLE_MS = 30 * 60 * 1000;
 const TRIES = 40;
 const CHANNEL_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildVoice, ChannelType.GuildForum];
 const TALK_CHANNEL_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildVoice];
-const SPEAKERS = ['🐸 Frog', '🦊 Fox', '🐻 Bear', '🦝 Raccoon', '🐧 Penguin', '🦆 Duck', '🐱 Cat', '🐶 Dog', '🦉 Owl', '🐢 Turtle'];
 const PRIVATE_INFO = /[\w.+-]@[\w-]+\.\w{2}|(?:\d[\s().-]?){7}/;
 const CUSTOM_EMOJI = /^<a?:\w+:\d+>$/;
 
@@ -34,7 +36,7 @@ const store = createGuildStore('remix.json', () => ({
     replyChance: 10,
     replyToReplies: true,
     everyMinutes: 0,
-    dialogues: true,
+    images: true,
     optedOut: [],
     recent: [],
 }));
@@ -43,13 +45,16 @@ const corpora = new Map();
 const lastReplyAt = new Map();
 const lastTimedAt = new Map();
 const studying = new Map();
+let captioning = false;
 
 const corpusFile = (guildId) => guildFile(guildId, 'remixMessages.json');
+const imagesFile = (guildId) => guildFile(guildId, 'remixImages.json');
 
 async function loadCorpus(guildId) {
     if (!corpora.has(guildId)) {
-        const loading = readJson(corpusFile(guildId), []).then((messages) => ({
+        const loading = Promise.all([readJson(corpusFile(guildId), []), readJson(imagesFile(guildId), [])]).then(([messages, images]) => ({
             messages: Array.isArray(messages) ? messages : [],
+            images: Array.isArray(images) ? images : [],
             dirty: false,
             chain: null,
             usedAt: Date.now(),
@@ -68,20 +73,28 @@ function changed(corpus) {
     corpus.chain = null;
 }
 
+function setImages(corpus, images) {
+    corpus.images = images;
+    corpus.dirty = true;
+}
+
 async function removeWhere(guildId, matches) {
     const corpus = await loadCorpus(guildId);
-    const before = corpus.messages.length;
-    corpus.messages = corpus.messages.filter((entry) => !matches(entry));
-    if (corpus.messages.length !== before) changed(corpus);
-    return before - corpus.messages.length;
+    const messages = corpus.messages.filter(matches);
+    const images = corpus.images.filter(matches);
+    if (messages.length) {
+        corpus.messages = corpus.messages.filter((entry) => !matches(entry));
+        changed(corpus);
+    }
+    if (images.length) setImages(corpus, corpus.images.filter((entry) => !matches(entry)));
+    return new Set([...messages, ...images].map((entry) => entry.id)).size;
 }
 
 async function clearCorpus(guildId) {
     studying.delete(guildId);
     const corpus = await loadCorpus(guildId).catch(() => null);
-    if (corpus) Object.assign(corpus, { messages: [], dirty: false, chain: null });
-    const file = corpusFile(guildId);
-    await withFileLock(file, () => fs.promises.rm(file, { force: true }));
+    if (corpus) Object.assign(corpus, { messages: [], images: [], dirty: false, chain: null });
+    for (const file of [corpusFile(guildId), imagesFile(guildId)]) await withFileLock(file, () => fs.promises.rm(file, { force: true }));
 }
 
 async function flushCorpus(guildId, corpus) {
@@ -89,6 +102,7 @@ async function flushCorpus(guildId, corpus) {
     corpus.dirty = false;
     try {
         await writeJsonAtomic(corpusFile(guildId), corpus.messages);
+        await writeJsonAtomic(imagesFile(guildId), corpus.images);
     } catch (error) {
         corpus.dirty = true;
         console.error(`[remix] couldn't save messages for ${guildId}:`, error.message);
@@ -194,29 +208,6 @@ function generateAbout(chain, about) {
     return (known.length ? generate(chain, pick(known)) : null) ?? fallback;
 }
 
-function generateDialogue(chain, lineCount) {
-    const cast = [...SPEAKERS].sort(() => Math.random() - 0.5).slice(0, lineCount > 5 ? 3 : 2);
-    const lines = [];
-    for (let i = 0; i < lineCount; i++) {
-        const previous = lines[lines.length - 1];
-        const topics = previous ? topicWords(previous.text) : new Set();
-        let text = null;
-        for (let attempt = 0; attempt < 8; attempt++) {
-            const candidate = generate(chain);
-            if (!candidate || lines.some((line) => line.text === candidate)) continue;
-            text ??= candidate;
-            if (!topics.size || [...topicWords(candidate)].some((word) => topics.has(word))) {
-                text = candidate;
-                break;
-            }
-        }
-        if (!text) break;
-        const others = cast.filter((name) => name !== previous?.speaker);
-        lines.push({ speaker: cast.length === 2 ? cast[i % 2] : pick(others), text });
-    }
-    return lines.length >= 2 ? lines : null;
-}
-
 async function getChain(guildId) {
     const corpus = await loadCorpus(guildId);
     if (corpus.messages.length < MIN_MESSAGES) return { count: corpus.messages.length, chain: null };
@@ -228,9 +219,25 @@ async function countMessages(guildId) {
     return (await loadCorpus(guildId)).messages.length;
 }
 
+async function countImages(guildId) {
+    return (await loadCorpus(guildId)).images.length;
+}
+
 const learnableText = (message) => (message.content.startsWith(getPrefix(message.guild.id)) ? null : cleanText(message.content));
 const toEntry = (message, text) => ({ id: message.id, author: message.author.id, channel: baseChannel(message.channel).id, text });
+const hasLearnableImage = (message) => !message.content.startsWith(getPrefix(message.guild.id)) && remixImages.hasImage(message);
+const toImageEntry = (message) => ({
+    id: message.id, author: message.author.id, channel: baseChannel(message.channel).id,
+    ...(message.channel.isThread() ? { thread: message.channel.id } : {}),
+});
 const byAge = (a, b) => a.id.length - b.id.length || (a.id < b.id ? -1 : 1);
+
+function learnImage(corpus, message, config) {
+    const known = corpus.images.some((entry) => entry.id === message.id);
+    const usable = config.images && hasLearnableImage(message);
+    if (usable && !known) setImages(corpus, [...corpus.images, toImageEntry(message)].slice(-MAX_IMAGES));
+    else if (!usable && known) setImages(corpus, corpus.images.filter((entry) => entry.id !== message.id));
+}
 
 async function learn(message) {
     const guildId = message.guild.id;
@@ -238,7 +245,9 @@ async function learn(message) {
     if (!allowed(await store.get(guildId))) return false;
     const text = learnableText(message);
     const corpus = await loadCorpus(guildId);
-    if (!allowed(await store.get(guildId))) return false;
+    const config = await store.get(guildId);
+    if (!allowed(config)) return false;
+    learnImage(corpus, message, config);
 
     const index = corpus.messages.findIndex((entry) => entry.id === message.id);
     if (index !== -1) {
@@ -263,22 +272,33 @@ function studyChannels(guild, config) {
         .sort((a, b) => Number(config.talkChannels.includes(b.id)) - Number(config.talkChannels.includes(a.id)));
 }
 
+function addPastImages(corpus, messages, config) {
+    const room = MAX_IMAGES - corpus.images.length;
+    if (!config.images || room <= 0) return 0;
+    const known = new Set(corpus.images.map((entry) => entry.id));
+    const added = messages.filter((message) => !known.has(message.id) && hasLearnableImage(message)).map(toImageEntry).sort(byAge).slice(-room);
+    if (added.length) setImages(corpus, [...corpus.images, ...added].sort(byAge));
+    return added.length;
+}
+
 async function addPast(guild, channel, page, run) {
     const corpus = await loadCorpus(guild.id);
     const config = await store.get(guild.id);
-    if (studying.get(guild.id) !== run || !config.enabled || !canLearnFrom(channel, config)) return 0;
+    if (studying.get(guild.id) !== run || !config.enabled || !canLearnFrom(channel, config)) return { learned: 0, images: 0 };
+    const usable = page.filter((message) => !message.author.bot && !message.system && !config.optedOut.includes(message.author.id));
+    const images = addPastImages(corpus, usable, config);
     const known = new Set(corpus.messages.map((entry) => entry.id));
-    const entries = page
-        .filter((message) => !message.author.bot && !message.system && !known.has(message.id) && !config.optedOut.includes(message.author.id))
+    const entries = usable
+        .filter((message) => !known.has(message.id))
         .map((message) => [message, learnableText(message)])
         .filter(([, text]) => text)
         .map(([message, text]) => toEntry(message, text));
     const room = MAX_MESSAGES - corpus.messages.length;
-    if (room <= 0 || !entries.length) return 0;
+    if (room <= 0 || !entries.length) return { learned: 0, images };
     const added = entries.sort(byAge).slice(-room);
     corpus.messages = [...corpus.messages, ...added].sort(byAge);
     changed(corpus);
-    return added.length;
+    return { learned: added.length, images };
 }
 
 async function study(guild, { channel = null, limit = STUDY.default } = {}) {
@@ -292,6 +312,7 @@ async function study(guild, { channel = null, limit = STUDY.default } = {}) {
     const run = Symbol('study');
     studying.set(guild.id, run);
     let learned = 0;
+    let images = 0;
     let scanned = 0;
     let failed = 0;
     let queue = channels.map((c) => ({ channel: c, before: undefined }));
@@ -308,15 +329,17 @@ async function study(guild, { channel = null, limit = STUDY.default } = {}) {
                 if (!page?.size || studying.get(guild.id) !== run) continue;
                 scanned += page.size;
                 const messages = [...page.values()].sort(byAge);
-                learned += await addPast(guild, item.channel, messages, run);
+                const added = await addPast(guild, item.channel, messages, run);
+                learned += added.learned;
+                images += added.images;
                 if (page.size === 100) next.push({ channel: item.channel, before: messages[0].id });
             }
             queue = next;
-            if (await countMessages(guild.id) >= MAX_MESSAGES) break;
+            if (await countMessages(guild.id) >= MAX_MESSAGES && (!config.images || await countImages(guild.id) >= MAX_IMAGES)) break;
         }
         const stopped = studying.get(guild.id) !== run;
         if (!stopped) await flushCorpus(guild.id, await loadCorpus(guild.id));
-        return { learned, scanned, failed, stopped, total: await countMessages(guild.id) };
+        return { learned, images, scanned, failed, stopped, total: await countMessages(guild.id) };
     } finally {
         if (studying.get(guild.id) === run) studying.delete(guild.id);
     }
@@ -325,6 +348,89 @@ async function study(guild, { channel = null, limit = STUDY.default } = {}) {
 function canTalkIn(channel) {
     const needed = [PermissionFlagsBits.ViewChannel, channel.isThread() ? PermissionFlagsBits.SendMessagesInThreads : PermissionFlagsBits.SendMessages];
     return Boolean(channel.permissionsFor(channel.guild.members.me)?.has(needed));
+}
+
+function makeCaption(chain, about) {
+    let caption = '';
+    for (let i = 0; i < 5; i++) {
+        caption = remixImages.toCaption(generateAbout(chain, about)) || caption;
+        if (caption && !caption.endsWith('…')) break;
+    }
+    return caption;
+}
+
+async function fetchImage(guild, entry) {
+    const id = entry.thread ?? entry.channel;
+    const channel = guild.channels.cache.get(id) ?? await guild.channels.fetch(id);
+    const image = remixImages.findImage(await channel.messages.fetch({ message: entry.id, force: true, cache: false }));
+    if (!image) throw Object.assign(new Error('That message has no image anymore.'), { userFacing: true });
+    return image;
+}
+
+async function captionRemembered(channel, config, chain, about = '') {
+    const { guild } = channel;
+    if (captioning) return null;
+    captioning = true;
+    try {
+        const corpus = await loadCorpus(guild.id);
+        const allowed = corpus.images.filter((entry) => {
+            const source = guild.channels.cache.get(entry.channel);
+            return canLearnFrom(source, config) && (!source.nsfw || baseChannel(channel).nsfw);
+        });
+        for (let i = 0; i < IMAGE_TRIES && allowed.length; i++) {
+            const [entry] = allowed.splice(Math.floor(Math.random() * allowed.length), 1);
+            const caption = makeCaption(chain, about);
+            if (!caption) return null;
+            try {
+                const file = await remixImages.captionImage(await fetchImage(guild, entry), caption);
+                if (corpus.images.includes(entry)) return file;
+            } catch (error) {
+                const unusable = error.userFacing || [10003, 10008].includes(error.code) || /HTTP 4\d\d|too large/.test(error.message);
+                if (unusable) setImages(corpus, corpus.images.filter((other) => other !== entry));
+                else console.error(`[remix] couldn't caption the image in ${entry.id}:`, error.message);
+            }
+        }
+        return null;
+    } finally {
+        captioning = false;
+    }
+}
+
+async function remixImage(channel, config, chain, about = '') {
+    if (!config.images || Math.random() >= IMAGE_CHANCE || !remixImages.isAvailable()) return null;
+    if (!channel.permissionsFor(channel.guild.members.me)?.has(PermissionFlagsBits.AttachFiles)) return null;
+    return captionRemembered(channel, config, chain, about);
+}
+
+async function imageProblem(channel, attachment = null) {
+    const { guild } = channel;
+    const config = await store.get(guild.id);
+    if (!config.enabled) return 'Remix isn\'t on in this server. Turn it on with `/setup remix` first.';
+    if (!config.images) return 'Image captions are off here. Turn them on with `/setup remix` or in the dashboard.';
+    if (!config.talkChannels.includes(baseChannel(channel)?.id)) return `I can only do that where remix talks: ${config.talkChannels.map((id) => `<#${id}>`).join(' ')}`;
+    if (!remixImages.isAvailable()) return 'Image editing isn\'t set up on this bot yet.';
+    if (attachment && !remixImages.isUsable(attachment)) return 'I can\'t use that image. Send a PNG, JPEG, GIF, WebP or AVIF up to 8 MB and 4096 pixels wide or tall, without a spoiler.';
+    if (await countMessages(guild.id) < MIN_MESSAGES) return `I need to learn ${MIN_MESSAGES} messages first. Use \`/remix study\` to learn from past ones.`;
+    if (!attachment && !(await countImages(guild.id))) return 'I don\'t remember any images yet. Attach one, or use `/remix study` to find past ones.';
+    if (captioning) return 'I\'m already captioning an image. Try again in a moment.';
+    return null;
+}
+
+async function imageNow(channel, attachment = null) {
+    const { chain } = await getChain(channel.guild.id);
+    if (!chain) return null;
+    if (!attachment) return captionRemembered(channel, await store.get(channel.guild.id), chain);
+    const caption = makeCaption(chain, '');
+    if (!caption || captioning) return null;
+    captioning = true;
+    try {
+        return await remixImages.captionImage({ url: attachment.url, video: false }, caption);
+    } catch (error) {
+        if (!error.userFacing) console.error('[remix] couldn\'t caption an uploaded image:', error.message);
+        return null;
+    } finally {
+        captioning = false;
+    }
 }
 
 async function remember(guildId, sent) {
@@ -358,15 +464,12 @@ async function maybeReply(message) {
     lastReplyAt.set(message.channel.id, Date.now());
 
     const { chain } = await getChain(guildId);
-    const text = chain && generateAbout(chain, cleanText(message.content) ?? '');
-    if (!text) return;
-    await remember(guildId, await message.reply({ content: text, allowedMentions: { parse: [], repliedUser: false } }));
-}
-
-function timedText(chain, dialogues) {
-    const lines = dialogues && Math.random() < DIALOGUE_CHANCE ? generateDialogue(chain, 3 + Math.floor(Math.random() * 4)) : null;
-    if (!lines) return generate(chain);
-    return lines.map(({ speaker, text }) => `**${speaker}:** ${text.length > 250 ? `${text.slice(0, 249)}…` : text}`).join('\n');
+    if (!chain) return;
+    const about = cleanText(message.content) ?? '';
+    const image = await remixImage(message.channel, config, chain, about);
+    const content = image ? undefined : generateAbout(chain, about);
+    if (!image && !content) return;
+    await remember(guildId, await message.reply({ content, files: image ? [image] : [], allowedMentions: { parse: [], repliedUser: false } }));
 }
 
 async function postTimed(client, now = Date.now()) {
@@ -383,10 +486,12 @@ async function postTimed(client, now = Date.now()) {
             if (!channel || !canTalkIn(channel) || config.recent.includes(channel.lastMessageId)) continue;
             try {
                 const { chain } = await getChain(guildId);
-                const content = chain && timedText(chain, config.dialogues);
-                if (!content) continue;
+                if (!chain) continue;
                 lastTimedAt.set(channelId, now);
-                await remember(guildId, await channel.send({ content, allowedMentions: { parse: [] } }));
+                const image = await remixImage(channel, config, chain);
+                const content = image ? undefined : generate(chain);
+                if (!image && !content) continue;
+                await remember(guildId, await channel.send({ content, files: image ? [image] : [], allowedMentions: { parse: [] } }));
             } catch (error) {
                 console.error(`[remix] couldn't post in ${channelId}:`, error.message);
             }
@@ -395,15 +500,16 @@ async function postTimed(client, now = Date.now()) {
 }
 
 async function handleRemixMessage(message) {
-    if (!message.guild || message.author.bot || message.system || !message.content) return;
+    if (!message.guild || message.author.bot || message.system) return;
     await learn(message);
-    await maybeReply(message);
+    if (message.content) await maybeReply(message);
 }
 
 async function configure(guild, changes) {
     const config = await store.update(guild.id, (data) => { Object.assign(data, changes); });
     if (!config.enabled) await clearCorpus(guild.id);
     else if ('channels' in changes || 'talkChannels' in changes) await removeWhere(guild.id, (entry) => !canLearnFrom(guild.channels.cache.get(entry.channel), config));
+    if (config.enabled && !config.images) setImages(await loadCorpus(guild.id), []);
     return config;
 }
 
@@ -438,8 +544,8 @@ function registerRemixEvents(client) {
         if (!message.guild || message.partial || message.author?.bot || message.system) return;
         store.get(message.guild.id).then(async (config) => {
             if (!config.enabled) return;
-            const { messages } = await loadCorpus(message.guild.id);
-            if (messages.some((entry) => entry.id === message.id)) await learn(message);
+            const { messages, images } = await loadCorpus(message.guild.id);
+            if ([...messages, ...images].some((entry) => entry.id === message.id)) await learn(message);
         }).catch(report);
     });
     client.on('guildDelete', (guild) => {
@@ -457,6 +563,7 @@ function registerRemixEvents(client) {
 
 module.exports = {
     MAX_MESSAGES,
+    MAX_IMAGES,
     MIN_MESSAGES,
     MAX_CHANNELS,
     MAX_TALK_CHANNELS,
@@ -470,11 +577,15 @@ module.exports = {
     buildChain,
     generate,
     generateAbout,
-    generateDialogue,
+    remixImage,
+    imageProblem,
+    imageNow,
+    remember,
     postTimed,
     study,
     getChain,
     countMessages,
+    countImages,
     configure,
     clearCorpus,
     setOptOut,
