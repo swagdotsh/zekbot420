@@ -107,10 +107,14 @@ module.exports = (client) => {
                         name: 'quick setup commands',
                         value: [
                             `\`${currentPrefix()}help\` — view help and command links`,
-                            `\`${currentPrefix()}welcomesetup\` — set up welcome messages`,
-                            `\`${currentPrefix()}setupjail\` — set up the jail system`,
-                            `\`${currentPrefix()}voicemaster\` — set up temporary voice channels (VoiceMaster)`,
-                            `\`${currentPrefix()}modlog\` — set up moderation logging`,
+                            '`/setup welcome` — welcome new members',
+                            '`/setup modlog` — log moderation actions',
+                            '`/setup jail` — set up the jail system',
+                            '`/setup voicemaster` — set up temporary voice channels (VoiceMaster)',
+                            '`/setup leveling` — set up XP and level roles',
+                            '`/setup starboard` — save starred messages to a channel',
+                            '`/setup socialembeds` — show posts from X, Instagram and TikTok links',
+                            '`/setup remix` — let me learn how the server talks and join in',
                         ].join('\n'),
                     }
                 )
