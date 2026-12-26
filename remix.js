@@ -24,7 +24,7 @@ const TRIES = 40;
 const CHANNEL_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildVoice, ChannelType.GuildForum];
 const TALK_CHANNEL_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildVoice];
 const SPEAKERS = ['🐸 Frog', '🦊 Fox', '🐻 Bear', '🦝 Raccoon', '🐧 Penguin', '🦆 Duck', '🐱 Cat', '🐶 Dog', '🦉 Owl', '🐢 Turtle'];
-const PRIVATE_INFO = /[\w.+-]+@[\w-]+\.\w{2,}|(?:\d[\s().-]?){7,}/;
+const PRIVATE_INFO = /[\w.+-]@[\w-]+\.\w{2}|(?:\d[\s().-]?){7}/;
 const CUSTOM_EMOJI = /^<a?:\w+:\d+>$/;
 
 const store = createGuildStore('remix.json', () => ({
@@ -105,7 +105,7 @@ async function flushRemix() {
 
 function cleanText(content) {
     const text = String(content ?? '');
-    if (!text || /```|\|\|/.test(text) || PRIVATE_INFO.test(text.replace(/<[^>\s]+>|https?:\/\/\S+/g, ''))) return null;
+    if (!text || /```|\|\|/.test(text) || PRIVATE_INFO.test(text.replace(/<[^<>\s]+>|https?:\/\/\S+/g, ''))) return null;
     const words = text
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(/<?https?:\/\/\S+/gi, ' ')

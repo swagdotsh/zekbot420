@@ -153,7 +153,7 @@ The avatar image is `https://cdn.discordapp.com/avatars/<id>/<avatar>.png`. Serv
   "icon": "https://cdn.discordapp.com/icons/...",
   "memberCount": 1234,
   "boostLevel": 2,
-  "channels": [{ "id": "1111", "name": "general", "type": 0, "parentId": null, "botCanSend": true }],
+  "channels": [{ "id": "1111", "name": "general", "type": 0, "parentId": null, "botCanView": true, "botCanSend": true }],
   "roles": [{ "id": "2222", "name": "Pink", "color": "#ff66cc", "position": 12, "managed": false, "botCanAssign": true, "permissions": ["ViewChannel", "SendMessages"], "permissionBits": "3072" }],
   "sections": ["general", "welcome", "streaks"],
   "member": { "id": "1234", "isOwner": false, "isAdmin": false, "permissions": ["ManageGuild", "SendMessages"], "permissionBits": "2080", "roles": ["2222"], "highestRolePosition": 12 },
@@ -291,7 +291,7 @@ Field types:
 | `channels`, `roles` | A list of IDs, at most `maxItems` |
 | `list` | A list of objects, at most `maxItems`. Each object's keys are described by the field's own `fields`, and no two objects can share the value of `uniqueBy` |
 
-Fields with `readOnly: true` are shown but can't be changed; sending one is a `400`. A `channel` field may have `channelTypes`, the channel types it can be. Without it, it's a text or announcement channel.
+Fields with `readOnly: true` are shown but can't be changed; sending one is a `400`. A `channel` field may have `channelTypes`, the channel types it can be. Without it, it's a text or announcement channel. `viewOnly: true` means the bot only has to see the channel, so go by `botCanView` instead of `botCanSend`.
 
 The server owner and anyone with the section's permission can change it.
 

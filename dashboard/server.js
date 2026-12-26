@@ -192,6 +192,7 @@ function channelList(guild) {
             name: c.name,
             type: c.type,
             parentId: c.parentId,
+            botCanView: Boolean(c.permissionsFor(me)?.has(PermissionFlagsBits.ViewChannel)),
             botCanSend: Boolean(c.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])),
         }));
 }

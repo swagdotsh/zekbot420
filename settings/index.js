@@ -754,7 +754,7 @@ defineSection({
         { key: 'dialogues', type: 'boolean', label: 'Sometimes post a short made-up conversation instead (timed posts only)', default: true },
         {
             key: 'channels', type: 'channels', label: 'Channels it learns from (empty = where it talks, and every channel @everyone can see except age-restricted ones)', default: [],
-            maxItems: remix.MAX_CHANNELS, channelTypes: remix.CHANNEL_TYPES, botNeeds: [PermissionFlagsBits.ViewChannel],
+            maxItems: remix.MAX_CHANNELS, channelTypes: remix.CHANNEL_TYPES, botNeeds: [PermissionFlagsBits.ViewChannel], viewOnly: true,
         },
         { key: 'learned', type: 'number', label: 'Messages learned', default: 0, readOnly: true },
     ],
