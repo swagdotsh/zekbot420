@@ -33,7 +33,7 @@ async function sendTrapLog(message, evidence, banCount) {
 
     const embed = new EmbedBuilder()
         .setColor(0xff0000)
-        .setTitle('Trap Channel Triggered')
+        .setTitle('Honeypot Triggered')
         .setAuthor({
             name: evidence.userTag,
             iconURL: message.author.displayAvatarURL?.() ?? undefined,
@@ -44,8 +44,8 @@ async function sendTrapLog(message, evidence, banCount) {
             { name: 'Time', value: `<t:${Math.floor(evidence.createdTimestamp / 1000)}:F>`, inline: false },
             { name: 'Message Content', value: truncate(evidence.content), inline: false },
             { name: 'Attachments', value: truncate(attachmentText), inline: false },
-            { name: 'Action', value: 'User banned automatically for trap channel trigger.', inline: false },
-            { name: 'Trap Bans', value: String(banCount), inline: true },
+            { name: 'Action', value: 'User banned automatically for posting in the honeypot.', inline: false },
+            { name: 'Honeypot Bans', value: String(banCount), inline: true },
         )
         .setTimestamp();
 
@@ -89,7 +89,7 @@ async function handleTrapMessage(message) {
         createdTimestamp: message.createdTimestamp ?? Date.now(),
     };
 
-    const reason = 'Trap channel trigger - suspected compromised account';
+    const reason = 'Posted in the honeypot - suspected compromised account';
 
     await message.author.send(
         `You have been banned from **${message.guild.name}** because your account posted in a restricted server safety channel. ` +
@@ -151,13 +151,13 @@ async function createTrapChannel(message, requestedName) {
     const channel = await guild.channels.create({
         name: channelName,
         type: ChannelType.GuildText,
-        reason: `Trap channel created by ${message.author.tag}`,
+        reason: `Honeypot created by ${message.author.tag}`,
         permissionOverwrites,
     });
 
     await channel.send(
         '# DO NOT SEND MESSAGES IN THIS CHANNEL\n' +
-        'This is a trap channel designed to catch compromised accounts. Compromised accounts tend to be automated and send messages in every channel they have access to.\n **If you send a message here, you will be automatically banned.**'
+        'This is a honeypot channel designed to catch compromised accounts. Compromised accounts tend to be automated and send messages in every channel they have access to.\n **If you send a message here, you will be automatically banned.**'
     ).catch(err => {
         console.error('Failed to send trap channel warning message:', err);
     });

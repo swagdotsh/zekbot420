@@ -155,6 +155,24 @@ defineSection({
     save: (guildId, values) => streakStore.update(guildId, (data) => { Object.assign(data, values); }),
 });
 
+const counting = require('../counting');
+defineSection({
+    id: 'counting',
+    label: 'Counting',
+    description: 'Members count up from 1 together in a channel. Milestones are celebrated, and a mistake starts the count over. Changing the channel also starts it over, but the record is kept.',
+    fields: [
+        { key: 'channelId', type: 'channel', label: 'Counting channel (empty = off)', default: null, channelTypes: [ChannelType.GuildText], botNeeds: counting.NEEDS },
+        { key: 'allowRepeats', type: 'boolean', label: 'Let the same person count twice in a row', default: false },
+        { key: 'count', type: 'number', label: 'Current count', default: 0, readOnly: true },
+        { key: 'record', type: 'number', label: 'Server record', default: 0, readOnly: true },
+    ],
+    load: async (guildId) => {
+        const { channelId, allowRepeats, count, record } = await counting.store.get(guildId);
+        return { channelId, allowRepeats, count, record };
+    },
+    save: (guildId, values) => counting.configure(guildId, values),
+});
+
 defineSection({
     id: 'colorRoles',
     label: 'Color roles',
@@ -236,12 +254,12 @@ defineSection({
 
 defineSection({
     id: 'trap',
-    label: 'Trap channel',
-    description: 'A honeypot channel: anyone who posts in it is banned, unless they have an exempt role. Create it with the setuptrap command.',
+    label: 'Honeypot',
+    description: 'Anyone who posts in the honeypot channel is banned, unless they have an exempt role. Create it with the honeytrap setup command.',
     fields: [
-        { key: 'channelId', type: 'channel', label: 'Trap channel', default: null, readOnly: true },
+        { key: 'channelId', type: 'channel', label: 'Honeypot channel', default: null, readOnly: true },
         { key: 'exemptRoles', type: 'roles', label: 'Roles that can post without being banned', default: [], maxItems: 25 },
-        { key: 'banCount', type: 'number', label: 'People banned by the trap', default: 0, readOnly: true },
+        { key: 'banCount', type: 'number', label: 'People banned by the honeypot', default: 0, readOnly: true },
     ],
     load: async (guildId) => {
         const config = await trap.readGuildConfig(guildId);
@@ -751,7 +769,7 @@ defineSection({
             default: 0, min: 0, max: remix.EVERY_MINUTES.max, integer: true,
             validate: (value) => (value && value < remix.EVERY_MINUTES.min ? `Use 0 to turn this off, or at least ${remix.EVERY_MINUTES.min} minutes.` : null),
         },
-        { key: 'dialogues', type: 'boolean', label: 'Sometimes post a short made-up conversation instead (timed posts only)', default: true },
+        { key: 'images', type: 'boolean', label: 'Sometimes caption an image or GIF sent in the channels it learns from instead', default: true },
         {
             key: 'channels', type: 'channels', label: 'Channels it learns from (empty = where it talks, and every channel @everyone can see except age-restricted ones)', default: [],
             maxItems: remix.MAX_CHANNELS, channelTypes: remix.CHANNEL_TYPES, botNeeds: [PermissionFlagsBits.ViewChannel], viewOnly: true,
@@ -761,7 +779,7 @@ defineSection({
     validate: (values) => (values.enabled && !values.talkChannels.length ? { message: 'Pick at least one channel for remix to talk in.', field: 'talkChannels' } : null),
     load: async (guildId) => {
         const config = await remix.store.get(guildId);
-        const settings = Object.fromEntries(['enabled', 'talkChannels', 'replyChance', 'replyToReplies', 'everyMinutes', 'dialogues', 'channels'].map((key) => [key, config[key]]));
+        const settings = Object.fromEntries(['enabled', 'talkChannels', 'replyChance', 'replyToReplies', 'everyMinutes', 'images', 'channels'].map((key) => [key, config[key]]));
         return { ...settings, learned: config.enabled ? await remix.countMessages(guildId) : 0 };
     },
     save: async (guildId, values, { guild }) => {

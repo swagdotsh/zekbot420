@@ -253,11 +253,12 @@ Both answer with the same object as `GET`. Like `/jail`, you can't jail yourself
 | `bumpReminders` | Bump reminders: on or off, channel, role to ping and the reminder text | Manage Server |
 | `confessions` | The confession channel | Manage Server |
 | `streaks` | The streak channel and from which day streaks are announced | Manage Server |
+| `counting` | The counting channel (`channelId`, empty = off), whether the same person can count twice in a row (`allowRepeats`), and the current `count` and `record` (read only). Changing the channel starts the count over | Manage Server |
 | `colorRoles` | The channel the color role panel is in. Changing it moves the panel, clearing it removes the panel. Colors are added with `/colorrole` | Manage Roles |
 | `boostPerks` | Roles boosters get. Adding a role gives it to current boosters, removing one takes it back from those who got it from boosting | Manage Server |
 | `downloads` | Whether members can download videos with `/download` (off by default) | Manage Server |
 | `modlog` | The mod log channel | Administrator |
-| `trap` | Roles that can post in the trap channel without being banned. The channel and ban count are read only | Manage Server |
+| `trap` | Roles that can post in the honeypot channel without being banned. The channel and ban count are read only | Manage Server |
 | `leveling` | On or off, level-up channel, XP per message (5-45, like `/setup leveling`), leaderboard and level roles (`roles` is a `list` of `{ level, roleId }`). Turning it off keeps XP and level roles but resets the other settings | Manage Server |
 | `starboard` | Channel (empty turns it off), reactions needed, self-stars and the emoji | Manage Server |
 | `birthdays` | The announcement channel and birthday role | Manage Server and Manage Roles |
@@ -275,7 +276,7 @@ Both answer with the same object as `GET`. Like `/jail`, you can't jail yourself
 | `roleCaps` | How many members can have a role (`caps` is a `list` of `{ roleId, max }`) | Manage Roles |
 | `punishmentMessages` | The message for each punishment and whether it's sent | Manage Server |
 | `autoresponder` | Auto responses (`responses` is a `list` of `{ trigger, response, match, reply }`). `response` can only be empty for one that reacts with an emoji, which is set with `/autoresponder add` | Manage Server |
-| `remix` | On or off, where it talks (`talkChannels`, needed to turn it on), the percent of messages it replies to (`replyChance`), whether it always answers mentions and replies to its messages (`replyToReplies`), timed posts (`everyMinutes`, 0 = never or 5 and up) and whether those can be conversations (`dialogues`), which channels it learns from (`channels`, empty = where it talks and every channel @everyone can see, except age-restricted ones) and how many messages it has learned (`learned`, read only). Turning it off forgets everything it learned | Manage Server |
+| `remix` | On or off, where it talks (`talkChannels`, needed to turn it on), the percent of messages it replies to (`replyChance`), whether it always answers mentions and replies to its messages (`replyToReplies`), timed posts (`everyMinutes`, 0 = never or 5 and up), whether it sometimes captions an image or GIF sent in the server instead (`images`), which channels it learns from (`channels`, empty = where it talks and every channel @everyone can see, except age-restricted ones) and how many messages it has learned (`learned`, read only). Turning it off forgets everything it learned | Manage Server |
 
 Field types:
 

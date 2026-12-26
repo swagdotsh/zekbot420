@@ -27,12 +27,12 @@ const SECTIONS = [
     },
     {
         title: 'Community',
-        intro: 'Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member\'s `/time timezone` (UTC if they haven\'t set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`.',
-        commands: ['streak', 'confess', 'confession', 'bumpreminder', 'level', 'birthday', 'giveaway', 'starboard', 'stickyroles', 'autoresponder', 'badge'],
+        intro: 'Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member\'s `/time timezone` (UTC if they haven\'t set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`. Counting is off until `/setup counting`: members send the next number one at a time, milestones like 100 and every 1,000 are celebrated, and a wrong number or counting twice in a row starts over from 1.',
+        commands: ['streak', 'counting', 'confess', 'confession', 'bumpreminder', 'level', 'birthday', 'giveaway', 'starboard', 'stickyroles', 'autoresponder', 'badge'],
     },
     {
         title: 'Remix',
-        intro: 'Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it\'s set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it\'s turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot\'s own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.',
+        intro: 'Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it\'s set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it\'s turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot\'s own server. It needs 50 messages to start and keeps the last 5,000. Sometimes it captions an image or GIF sent in those channels instead, if the bot has esmBot set up and `Attach Files`, and `/remix image` does it right away. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.',
         commands: ['remix'],
     },
     {
@@ -113,6 +113,7 @@ const PREFIX = [
     ['`,seen @user`', 'When someone last sent a message or was in voice here.'],
     ['`,oldest` / `,youngest`', 'The oldest and newest Discord accounts in the server. Add a number to show more.'],
     ['`,userinfo @user`', 'Account age, join date, roles and more (also `,ui` and `,whois`).'],
+    ['`,honeytrap setup`', 'Make a honeypot channel that bans compromised accounts when they post in it (also `,trap`). `,honeytrap remove` turns it off and `,honeytrap stats` shows how many it caught.'],
     ['`,choose a, b`', 'Pick one for you. Split choices with commas, `|` or "or".'],
     ['`,compress` / `,ocr` / `,transcribe`', 'Work on an attached file, the message you reply to, a link, or the last image or video in the channel.'],
     ['`,vcinfo`', 'Who owns your VoiceMaster VC and how it\'s set up.'],

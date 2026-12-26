@@ -113,6 +113,15 @@ Set the channel where moderation logs are sent
 
 <sub>Needs Administrator - Works in servers</sub>
 
+#### `/setup counting`
+
+Turn on a channel where members count up from 1 together
+
+- `channel` (optional, channel): Where members count (default: #counting, which I make if needed)
+- `allow_repeats` (optional, true/false): Let the same person count twice in a row (default: off)
+
+<sub>Needs Manage Server - Works in servers</sub>
+
 #### `/setup reactionmute`
 
 Set up reaction mute
@@ -127,7 +136,7 @@ Let me learn how this server talks and join in with made-up messages
 - `reply_chance` (optional, whole number): Percent of messages there I reply to (default: 10, 0 = none)
 - `every_minutes` (optional, whole number): Also post on my own every this many minutes, 5 or more (0 = never, the default)
 - `reply_back` (optional, true/false): Always answer when someone mentions me or replies to one of my remixes (default: on)
-- `dialogues` (optional, true/false): Sometimes post a short made-up conversation when posting on my own (default: on)
+- `images` (optional, true/false): Sometimes caption an image or GIF sent here instead of only talking (default: on)
 - `learn_from` (optional, channel): Only learn from this channel (pick more in the dashboard)
 - `learn_everywhere` (optional, true/false): Learn from every channel @everyone can see, except age-restricted ones (the default)
 
@@ -238,6 +247,12 @@ Stop sending moderation logs
 Turn off reaction mute and remove its role or reaction block
 
 <sub>Needs Manage Roles - Works in servers</sub>
+
+#### `/disable counting`
+
+Turn off the counting channel (the record is kept)
+
+<sub>Needs Manage Server - Works in servers</sub>
 
 #### `/disable remix`
 
@@ -632,7 +647,7 @@ Repost or fix the color panel
 
 ## Community
 
-Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member's `/time timezone` (UTC if they haven't set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`.
+Streaks need a channel set with `/setup streaks`; a day runs midnight to midnight in each member's `/time timezone` (UTC if they haven't set one). Confessions need `/setup confessions`, and bump reminders `/setup bumpreminder`. Counting is off until `/setup counting`: members send the next number one at a time, milestones like 100 and every 1,000 are celebrated, and a wrong number or counting twice in a row starts over from 1.
 
 ### /streak
 
@@ -649,6 +664,16 @@ See your streak or someone else's
 #### `/streak leaderboard`
 
 The longest streaks going right now
+
+<sub>Works in servers</sub>
+
+### /counting
+
+See the next number, the server record and the counting rules
+
+#### `/counting`
+
+See the next number, the server record and the counting rules
 
 <sub>Works in servers</sub>
 
@@ -991,7 +1016,7 @@ Stop giving out the badge role
 
 ## Remix
 
-Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it's set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it's turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot's own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.
+Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it's set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it's turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot's own server. It needs 50 messages to start and keeps the last 5,000. Sometimes it captions an image or GIF sent in those channels instead, if the bot has esmBot set up and `Attach Files`, and `/remix image` does it right away. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.
 
 ### /remix
 
@@ -1000,6 +1025,14 @@ The bot chatting with made-up messages it learned from this server
 #### `/remix status`
 
 See if remix is on, where it talks and what it learns from
+
+<sub>Works in servers</sub>
+
+#### `/remix image`
+
+Caption an image or GIF with made-up text, in a channel remix talks in
+
+- `image` (optional, file): The image to caption (default: a random one sent here before)
 
 <sub>Works in servers</sub>
 
@@ -1650,6 +1683,19 @@ Block links or Discord invites with Discord's AutoMod
 - `alert` (optional, true/false): Post an alert in the modlog channel (default: no)
 - `exempt_role` (optional, role): This role can post links
 - `exempt_channel` (optional, channel): Links are fine in this channel
+
+<sub>Needs Administrator - Works in servers</sub>
+
+#### `/automod mentions`
+
+Block messages that mention too many people or roles
+
+- `max` (required, whole number): Most mentions allowed in one message, up to 50 (0 = turn the filter off)
+- `raid_protection` (optional, true/false): Also let Discord detect and block mention raids (default: yes)
+- `timeout` (optional, whole number): Also time people out for this many minutes
+- `alert` (optional, true/false): Post an alert in the modlog channel (default: no)
+- `exempt_role` (optional, role): This role can mention as many as they want
+- `exempt_channel` (optional, channel): Mentions aren't limited in this channel
 
 <sub>Needs Administrator - Works in servers</sub>
 
@@ -2359,14 +2405,6 @@ Bites someone
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
 
-#### `/roleplay bonk`
-
-Bonks someone
-
-- `user` (required, user): Who
-
-<sub>Works anywhere, including DMs and servers without the bot</sub>
-
 #### `/roleplay slap`
 
 Slaps someone
@@ -2391,25 +2429,9 @@ Kicks someone
 
 <sub>Works anywhere, including DMs and servers without the bot</sub>
 
-#### `/roleplay yeet`
-
-Yeets someone
-
-- `user` (required, user): Who
-
-<sub>Works anywhere, including DMs and servers without the bot</sub>
-
 #### `/roleplay shoot`
 
 Shoots someone
-
-- `user` (required, user): Who
-
-<sub>Works anywhere, including DMs and servers without the bot</sub>
-
-#### `/roleplay baka`
-
-Calls someone a baka
 
 - `user` (required, user): Who
 
@@ -2747,6 +2769,7 @@ The default prefix is `,`; each server can change it with `/prefix set`.
 | `,seen @user` | When someone last sent a message or was in voice here. |
 | `,oldest` / `,youngest` | The oldest and newest Discord accounts in the server. Add a number to show more. |
 | `,userinfo @user` | Account age, join date, roles and more (also `,ui` and `,whois`). |
+| `,honeytrap setup` | Make a honeypot channel that bans compromised accounts when they post in it (also `,trap`). `,honeytrap remove` turns it off and `,honeytrap stats` shows how many it caught. |
 | `,choose a, b` | Pick one for you. Split choices with commas, `|` or "or". |
 | `,compress` / `,ocr` / `,transcribe` | Work on an attached file, the message you reply to, a link, or the last image or video in the channel. |
 | `,vcinfo` | Who owns your VoiceMaster VC and how it's set up. |

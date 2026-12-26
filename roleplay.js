@@ -26,13 +26,10 @@ const ACTIONS = {
     wave: { verb: 'waves at', noun: 'wave' },
     stare: { verb: 'stares at', noun: 'stare' },
     bite: { verb: 'bites', noun: 'bite' },
-    bonk: { verb: 'bonks', noun: 'bonk' },
     slap: { verb: 'slaps', noun: 'slap' },
     punch: { verb: 'punches', noun: 'punch' },
     kick: { verb: 'kicks', noun: 'kick' },
-    yeet: { verb: 'yeets', noun: 'yeet' },
     shoot: { verb: 'shoots', noun: 'shot' },
-    baka: { verb: 'calls {target} a baka', noun: 'baka', custom: true },
 };
 
 const EMOTES = {
