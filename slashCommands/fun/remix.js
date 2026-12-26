@@ -5,12 +5,30 @@ const { ok, fail } = require('../../ui');
 const reply = (interaction, content) => interaction.reply({ content, flags: MessageFlags.Ephemeral });
 const mentions = (ids) => ids.map((id) => `<#${id}>`).join(' ');
 
+async function study(interaction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral, loadingText: 'Reading past messages...' });
+    const result = await remix.study(interaction.guild, {
+        channel: interaction.options.getChannel('channel'),
+        limit: interaction.options.getInteger('messages') ?? remix.STUDY.default,
+    });
+    if (result.error) return interaction.editReply(fail(result.error));
+    if (result.stopped) return interaction.editReply(fail('I stopped reading, because remix was turned off or told to forget.'));
+
+    const n = (value) => value.toLocaleString('en-US');
+    const notes = [];
+    if (result.failed) notes.push(`I couldn't read ${result.failed === 1 ? 'one channel' : `${result.failed} channels`}.`);
+    if (result.total < remix.MIN_MESSAGES) notes.push(`I start talking at ${remix.MIN_MESSAGES}.`);
+    if (result.total >= remix.MAX_MESSAGES) notes.push('That\'s the most I can keep.');
+    const summary = `I read ${n(result.scanned)} past message${result.scanned === 1 ? '' : 's'} and learned ${n(result.learned)} new one${result.learned === 1 ? '' : 's'}. I know ${n(result.total)} now.`;
+    return interaction.editReply((result.learned ? ok(summary) : fail(summary)) + (notes.length ? `\n-# ${notes.join(' ')}` : ''));
+}
+
 async function status(interaction) {
     const config = await remix.store.get(interaction.guild.id);
     const count = config.enabled ? await remix.countMessages(interaction.guild.id) : 0;
     const talks = [
         config.replyChance ? `Replies to ${config.replyChance}% of messages` : null,
-        config.replyToReplies ? 'Answers when you reply to it' : null,
+        config.replyToReplies ? 'Always answers when you mention it or reply to it' : null,
         config.everyMinutes ? `Posts about every ${config.everyMinutes} minutes` : null,
     ].filter(Boolean);
     const embed = new EmbedBuilder()
@@ -40,6 +58,9 @@ module.exports = {
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(0)
         .addSubcommand((sub) => sub.setName('status').setDescription('See if remix is on, where it talks and what it learns from'))
+        .addSubcommand((sub) => sub.setName('study').setDescription('Learn from messages already sent here (needs Manage Server)')
+            .addChannelOption((opt) => opt.setName('channel').setDescription('Only read this channel (default: every channel it learns from)').addChannelTypes(...remix.TALK_CHANNEL_TYPES))
+            .addIntegerOption((opt) => opt.setName('messages').setDescription(`How many to learn, up to ${remix.STUDY.max} (default: ${remix.STUDY.default})`).setMinValue(50).setMaxValue(remix.STUDY.max)))
         .addSubcommand((sub) => sub.setName('optout').setDescription('Stop remix learning from you and forget your messages here'))
         .addSubcommand((sub) => sub.setName('optin').setDescription('Let remix learn from your messages here again'))
         .addSubcommand((sub) => sub.setName('forget').setDescription('Forget everything remix learned here (needs Manage Server)')),
@@ -49,10 +70,12 @@ module.exports = {
         const sub = interaction.options.getSubcommand();
         if (sub === 'status') return status(interaction);
 
+        if (['study', 'forget'].includes(sub) && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+            return reply(interaction, fail('You need the `Manage Server` permission to use this.'));
+        }
+        if (sub === 'study') return study(interaction);
+
         if (sub === 'forget') {
-            if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-                return reply(interaction, fail('You need the `Manage Server` permission to use this.'));
-            }
             const count = await remix.countMessages(guildId);
             if (!count) return reply(interaction, fail('I haven\'t learned anything here yet.'));
             await remix.clearCorpus(guildId);

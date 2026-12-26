@@ -745,7 +745,7 @@ defineSection({
             maxItems: remix.MAX_TALK_CHANNELS, channelTypes: remix.TALK_CHANNEL_TYPES,
         },
         { key: 'replyChance', type: 'number', label: 'Percent of messages it replies to there', default: 10, min: 0, max: 100, integer: true },
-        { key: 'replyToReplies', type: 'boolean', label: 'Answer when someone replies to one of its messages', default: true },
+        { key: 'replyToReplies', type: 'boolean', label: 'Always answer when someone mentions it or replies to one of its messages', default: true },
         {
             key: 'everyMinutes', type: 'number', label: `Also post every this many minutes while people are chatting (0 = never, or at least ${remix.EVERY_MINUTES.min})`,
             default: 0, min: 0, max: remix.EVERY_MINUTES.max, integer: true,

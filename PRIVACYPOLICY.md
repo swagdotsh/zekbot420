@@ -33,7 +33,7 @@ If you use any translation related commands, the text you want translated is sen
 zekbot420 does not store or collect any data or text used for it's translation functions.
   
 ### d) Remix
-Remix is off unless someone with the Manage Server permission turns it on for their server. While it's on, zekbot420 stores the text of new messages in the channels it learns from, along with the message, author and channel IDs, and mixes them into made-up messages for that server only.
+Remix is off unless someone with the Manage Server permission turns it on for their server. While it's on, zekbot420 stores the text of new messages in the channels it learns from (and of past ones, if someone with Manage Server runs `/remix study`), along with the message, author and channel IDs, and mixes them into made-up messages for that server only.
 
 - Up to the last 5,000 messages are kept per server. Links and mentions are removed, and messages that look like they contain an email address or phone number are skipped.
 - Deleting a message in Discord while the bot is online removes it here too.

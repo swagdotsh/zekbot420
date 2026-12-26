@@ -4,6 +4,7 @@ const { createGuildStore } = require('./guildDataStore');
 const { readJson, writeJsonAtomic, withFileLock } = require('./jsonStore');
 const { guildFile } = require('./paths');
 const { getPrefix } = require('./prefix');
+const { CALL_NAMES } = require('./socialEmbeds');
 
 const MAX_MESSAGES = 5000;
 const MIN_MESSAGES = 50;
@@ -16,6 +17,7 @@ const MAX_RECENT = 100;
 const REPLY_GAP_MS = 3000;
 const DIALOGUE_CHANCE = 0.25;
 const TICK_MS = 60 * 1000;
+const STUDY = { default: 1000, max: MAX_MESSAGES, maxScanned: 10000 };
 const FLUSH_MS = 60 * 1000;
 const IDLE_MS = 30 * 60 * 1000;
 const TRIES = 40;
@@ -40,6 +42,7 @@ const store = createGuildStore('remix.json', () => ({
 const corpora = new Map();
 const lastReplyAt = new Map();
 const lastTimedAt = new Map();
+const studying = new Map();
 
 const corpusFile = (guildId) => guildFile(guildId, 'remixMessages.json');
 
@@ -74,6 +77,7 @@ async function removeWhere(guildId, matches) {
 }
 
 async function clearCorpus(guildId) {
+    studying.delete(guildId);
     const corpus = await loadCorpus(guildId).catch(() => null);
     if (corpus) Object.assign(corpus, { messages: [], dirty: false, chain: null });
     const file = corpusFile(guildId);
@@ -224,11 +228,15 @@ async function countMessages(guildId) {
     return (await loadCorpus(guildId)).messages.length;
 }
 
+const learnableText = (message) => (message.content.startsWith(getPrefix(message.guild.id)) ? null : cleanText(message.content));
+const toEntry = (message, text) => ({ id: message.id, author: message.author.id, channel: baseChannel(message.channel).id, text });
+const byAge = (a, b) => a.id.length - b.id.length || (a.id < b.id ? -1 : 1);
+
 async function learn(message) {
     const guildId = message.guild.id;
     const allowed = (config) => config.enabled && !config.optedOut.includes(message.author.id) && canLearnFrom(message.channel, config);
     if (!allowed(await store.get(guildId))) return false;
-    const text = message.content.startsWith(getPrefix(guildId)) ? null : cleanText(message.content);
+    const text = learnableText(message);
     const corpus = await loadCorpus(guildId);
     if (!allowed(await store.get(guildId))) return false;
 
@@ -241,10 +249,77 @@ async function learn(message) {
         return true;
     }
     if (!text) return false;
-    corpus.messages.push({ id: message.id, author: message.author.id, channel: baseChannel(message.channel).id, text });
+    corpus.messages.push(toEntry(message, text));
     if (corpus.messages.length > MAX_MESSAGES) corpus.messages.splice(0, corpus.messages.length - MAX_MESSAGES);
     changed(corpus);
     return true;
+}
+
+function studyChannels(guild, config) {
+    const me = guild.members.me;
+    return [...guild.channels.cache.values()]
+        .filter((channel) => TALK_CHANNEL_TYPES.includes(channel.type) && canLearnFrom(channel, config)
+            && channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory]))
+        .sort((a, b) => Number(config.talkChannels.includes(b.id)) - Number(config.talkChannels.includes(a.id)));
+}
+
+async function addPast(guild, channel, page, run) {
+    const corpus = await loadCorpus(guild.id);
+    const config = await store.get(guild.id);
+    if (studying.get(guild.id) !== run || !config.enabled || !canLearnFrom(channel, config)) return 0;
+    const known = new Set(corpus.messages.map((entry) => entry.id));
+    const entries = page
+        .filter((message) => !message.author.bot && !message.system && !known.has(message.id) && !config.optedOut.includes(message.author.id))
+        .map((message) => [message, learnableText(message)])
+        .filter(([, text]) => text)
+        .map(([message, text]) => toEntry(message, text));
+    const room = MAX_MESSAGES - corpus.messages.length;
+    if (room <= 0 || !entries.length) return 0;
+    const added = entries.sort(byAge).slice(-room);
+    corpus.messages = [...corpus.messages, ...added].sort(byAge);
+    changed(corpus);
+    return added.length;
+}
+
+async function study(guild, { channel = null, limit = STUDY.default } = {}) {
+    if (studying.has(guild.id)) return { error: 'I\'m already reading past messages here. Give me a moment.' };
+    const config = await store.get(guild.id);
+    if (!config.enabled) return { error: 'Remix isn\'t on in this server. Turn it on with `/setup remix` first.' };
+    if (channel && !canLearnFrom(channel, config)) return { error: `I'm not set to learn from ${channel}. Change that with \`/setup remix\` or in the dashboard.` };
+    const channels = studyChannels(guild, config).filter((c) => !channel || c.id === channel.id);
+    if (!channels.length) return { error: `I need the \`View Channel\` and \`Read Message History\` permissions in ${channel ?? 'a channel I learn from'}.` };
+
+    const run = Symbol('study');
+    studying.set(guild.id, run);
+    let learned = 0;
+    let scanned = 0;
+    let failed = 0;
+    let queue = channels.map((c) => ({ channel: c, before: undefined }));
+    try {
+        while (queue.length && learned < limit && scanned < STUDY.maxScanned && studying.get(guild.id) === run) {
+            const next = [];
+            for (const item of queue) {
+                if (learned >= limit || scanned >= STUDY.maxScanned || studying.get(guild.id) !== run) break;
+                const page = await item.channel.messages.fetch({ limit: 100, before: item.before, cache: false }).catch((error) => {
+                    console.error(`[remix] couldn't read ${item.channel.id}:`, error.message);
+                    return null;
+                });
+                if (!page) failed++;
+                if (!page?.size || studying.get(guild.id) !== run) continue;
+                scanned += page.size;
+                const messages = [...page.values()].sort(byAge);
+                learned += await addPast(guild, item.channel, messages, run);
+                if (page.size === 100) next.push({ channel: item.channel, before: messages[0].id });
+            }
+            queue = next;
+            if (await countMessages(guild.id) >= MAX_MESSAGES) break;
+        }
+        const stopped = studying.get(guild.id) !== run;
+        if (!stopped) await flushCorpus(guild.id, await loadCorpus(guild.id));
+        return { learned, scanned, failed, stopped, total: await countMessages(guild.id) };
+    } finally {
+        if (studying.get(guild.id) === run) studying.delete(guild.id);
+    }
 }
 
 function canTalkIn(channel) {
@@ -256,13 +331,28 @@ async function remember(guildId, sent) {
     await store.update(guildId, (data) => { data.recent = [...data.recent, sent.id].slice(-MAX_RECENT); });
 }
 
+function readCall(message) {
+    const id = message.client.user.id;
+    const mentioned = new RegExp(`<@!?${id}>`).test(message.content);
+    const match = message.content.trim().match(new RegExp(`^(?:<@!?${id}>|(?:${CALL_NAMES.join('|')})(?=\\s|$))[\\s,:]*([\\s\\S]*)$`, 'i'));
+    if (!match) return { mentioned, request: false };
+
+    const rest = match[1].trim();
+    const [first = '', ...others] = rest.toLowerCase().split(/\s+/);
+    const isCommand = !others.length && message.client.commands.some((command) => command.name === first || command.aliases?.includes(first));
+    return { mentioned, request: (mentioned && !rest) || first === 'download' || isCommand || /https?:\/\//i.test(rest) };
+}
+
 async function maybeReply(message) {
     const guildId = message.guild.id;
     const config = await store.get(guildId);
     if (!config.enabled || !config.talkChannels.includes(baseChannel(message.channel)?.id)) return;
     if (message.content.startsWith(getPrefix(guildId))) return;
 
-    const toMe = config.replyToReplies && config.recent.includes(message.reference?.messageId);
+    const { mentioned, request } = readCall(message);
+    if (request) return;
+
+    const toMe = config.replyToReplies && (mentioned || config.recent.includes(message.reference?.messageId));
     if (!toMe && (config.optedOut.includes(message.author.id) || Math.random() * 100 >= config.replyChance)) return;
     if (Date.now() - (lastReplyAt.get(message.channel.id) ?? 0) < REPLY_GAP_MS || !canTalkIn(message.channel)) return;
     lastReplyAt.set(message.channel.id, Date.now());
@@ -371,6 +461,7 @@ module.exports = {
     MAX_CHANNELS,
     MAX_TALK_CHANNELS,
     EVERY_MINUTES,
+    STUDY,
     CHANNEL_TYPES,
     TALK_CHANNEL_TYPES,
     store,
@@ -381,6 +472,7 @@ module.exports = {
     generateAbout,
     generateDialogue,
     postTimed,
+    study,
     getChain,
     countMessages,
     configure,

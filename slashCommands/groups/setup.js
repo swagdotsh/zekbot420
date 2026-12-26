@@ -188,7 +188,7 @@ module.exports = defineGroup({
                     { type: 7, name: 'channel', description: 'Where I talk (pick more in the dashboard)', channel_types: remix.TALK_CHANNEL_TYPES },
                     { type: 4, name: 'reply_chance', description: 'Percent of messages there I reply to (default: 10, 0 = none)', min_value: 0, max_value: 100 },
                     { type: 4, name: 'every_minutes', description: `Also post on my own every this many minutes, ${remix.EVERY_MINUTES.min} or more (0 = never, the default)`, min_value: 0, max_value: remix.EVERY_MINUTES.max },
-                    { type: 5, name: 'reply_back', description: 'Answer when someone replies to one of my remixes (default: on)' },
+                    { type: 5, name: 'reply_back', description: 'Always answer when someone mentions me or replies to one of my remixes (default: on)' },
                     { type: 5, name: 'dialogues', description: 'Sometimes post a short made-up conversation when posting on my own (default: on)' },
                     { type: 7, name: 'learn_from', description: 'Only learn from this channel (pick more in the dashboard)', channel_types: remix.CHANNEL_TYPES },
                     { type: 5, name: 'learn_everywhere', description: 'Learn from every channel @everyone can see, except age-restricted ones (the default)' },
@@ -228,12 +228,12 @@ module.exports = defineGroup({
                 const list = (ids) => ids.map((id) => `<#${id}>`).join(', ');
                 const talks = [
                     config.replyChance ? `reply to ${config.replyChance}% of messages` : null,
-                    config.replyToReplies ? 'answer when someone replies to me' : null,
+                    config.replyToReplies ? 'always answer when someone mentions or replies to me' : null,
                     config.everyMinutes ? `post every ${config.everyMinutes} minutes while people are chatting` : null,
                 ].filter(Boolean);
                 return interaction.editReply({
                     content: ok(`Remix is on in ${list(config.talkChannels)}. ${talks.length ? `I'll ${talks.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'Every way of talking is off, so I\'ll only learn.'}`) +
-                        `\nI'm learning from new messages ${config.channels.length ? `in ${list(config.channels)}` : 'there and in every channel @everyone can see, except age-restricted ones'}, and I start talking once I have ${remix.MIN_MESSAGES}.` +
+                        `\nI'm learning from new messages ${config.channels.length ? `in ${list(config.channels)}` : 'there and in every channel @everyone can see, except age-restricted ones'}, and I start talking once I have ${remix.MIN_MESSAGES}. Use \`/remix study\` to learn from past messages too.` +
                         `\n-# Tell your members it's on: I keep the last ${remix.MAX_MESSAGES.toLocaleString('en-US')} messages, and anyone can use \`/remix optout\`. Words from a channel I learn from can show up anywhere I talk.`,
                     allowedMentions: { parse: [] },
                 });

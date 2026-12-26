@@ -32,7 +32,7 @@ const SECTIONS = [
     },
     {
         title: 'Remix',
-        intro: 'Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it\'s set to talk in, the bot replies to some messages, answers when you reply to it, and can post on a timer. It learns from messages sent after it\'s turned on and mixes them with a Markov chain on the bot\'s own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.',
+        intro: 'Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it\'s set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it\'s turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot\'s own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.',
         commands: ['remix'],
     },
     {

@@ -126,7 +126,7 @@ Let me learn how this server talks and join in with made-up messages
 - `channel` (optional, channel): Where I talk (pick more in the dashboard)
 - `reply_chance` (optional, whole number): Percent of messages there I reply to (default: 10, 0 = none)
 - `every_minutes` (optional, whole number): Also post on my own every this many minutes, 5 or more (0 = never, the default)
-- `reply_back` (optional, true/false): Answer when someone replies to one of my remixes (default: on)
+- `reply_back` (optional, true/false): Always answer when someone mentions me or replies to one of my remixes (default: on)
 - `dialogues` (optional, true/false): Sometimes post a short made-up conversation when posting on my own (default: on)
 - `learn_from` (optional, channel): Only learn from this channel (pick more in the dashboard)
 - `learn_everywhere` (optional, true/false): Learn from every channel @everyone can see, except age-restricted ones (the default)
@@ -991,7 +991,7 @@ Stop giving out the badge role
 
 ## Remix
 
-Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it's set to talk in, the bot replies to some messages, answers when you reply to it, and can post on a timer. It learns from messages sent after it's turned on and mixes them with a Markov chain on the bot's own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.
+Off until someone with Manage Server runs `/setup remix` or turns it on in the dashboard. In the channels it's set to talk in, the bot replies to some messages, answers when you mention it or reply to it, and can post on a timer. It learns from messages sent after it's turned on, or from past ones with `/remix study`, and mixes them with a Markov chain on the bot's own server. It needs 50 messages to start and keeps the last 5,000. Deleting a message makes it forget that message, `/remix optout` stops it learning from you, and turning it off forgets everything.
 
 ### /remix
 
@@ -1000,6 +1000,15 @@ The bot chatting with made-up messages it learned from this server
 #### `/remix status`
 
 See if remix is on, where it talks and what it learns from
+
+<sub>Works in servers</sub>
+
+#### `/remix study`
+
+Learn from messages already sent here (needs Manage Server)
+
+- `channel` (optional, channel): Only read this channel (default: every channel it learns from)
+- `messages` (optional, whole number): How many to learn, up to 5000 (default: 1000)
 
 <sub>Works in servers</sub>
 

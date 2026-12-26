@@ -275,7 +275,7 @@ Both answer with the same object as `GET`. Like `/jail`, you can't jail yourself
 | `roleCaps` | How many members can have a role (`caps` is a `list` of `{ roleId, max }`) | Manage Roles |
 | `punishmentMessages` | The message for each punishment and whether it's sent | Manage Server |
 | `autoresponder` | Auto responses (`responses` is a `list` of `{ trigger, response, match, reply }`). `response` can only be empty for one that reacts with an emoji, which is set with `/autoresponder add` | Manage Server |
-| `remix` | On or off, where it talks (`talkChannels`, needed to turn it on), the percent of messages it replies to (`replyChance`), whether it answers replies to its messages (`replyToReplies`), timed posts (`everyMinutes`, 0 = never or 5 and up) and whether those can be conversations (`dialogues`), which channels it learns from (`channels`, empty = where it talks and every channel @everyone can see, except age-restricted ones) and how many messages it has learned (`learned`, read only). Turning it off forgets everything it learned | Manage Server |
+| `remix` | On or off, where it talks (`talkChannels`, needed to turn it on), the percent of messages it replies to (`replyChance`), whether it always answers mentions and replies to its messages (`replyToReplies`), timed posts (`everyMinutes`, 0 = never or 5 and up) and whether those can be conversations (`dialogues`), which channels it learns from (`channels`, empty = where it talks and every channel @everyone can see, except age-restricted ones) and how many messages it has learned (`learned`, read only). Turning it off forgets everything it learned | Manage Server |
 
 Field types:
 
