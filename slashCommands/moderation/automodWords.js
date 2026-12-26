@@ -14,6 +14,7 @@ const {
 const automodProfile = require('./_automodProfile');
 const automodSpam = require('./_automodSpam');
 const automodLinks = require('./_automodLinks');
+const automodMentions = require('./_automodMentions');
 const { parseKeywords, getKeywordValidationError } = require('./_automodUtils');
 const { readModlogConfig } = require('../../features/modlogConfig');
 const { ok, fail } = require('../../ui');
@@ -40,7 +41,8 @@ module.exports = {
         )
         .addSubcommand(automodProfile.addSubcommand)
         .addSubcommand(automodSpam.addSubcommand)
-        .addSubcommand(automodLinks.addSubcommand),
+        .addSubcommand(automodLinks.addSubcommand)
+        .addSubcommand(automodMentions.addSubcommand),
 
     async execute(interaction) {
         if (!interaction.guild) return;
@@ -64,6 +66,7 @@ module.exports = {
         if (subcommand === 'profile') return automodProfile.execute(interaction);
         if (subcommand === 'spam') return automodSpam.execute(interaction);
         if (subcommand === 'links') return automodLinks.execute(interaction);
+        if (subcommand === 'mentions') return automodMentions.execute(interaction);
 
         if (!botMember.permissions.has(PermissionFlagsBits.ModerateMembers)) {
             return interaction.reply({

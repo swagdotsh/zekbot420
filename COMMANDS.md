@@ -1686,6 +1686,19 @@ Block links or Discord invites with Discord's AutoMod
 
 <sub>Needs Administrator - Works in servers</sub>
 
+#### `/automod mentions`
+
+Block messages that mention too many people or roles
+
+- `max` (required, whole number): Most mentions allowed in one message, up to 50 (0 = turn the filter off)
+- `raid_protection` (optional, true/false): Also let Discord detect and block mention raids (default: yes)
+- `timeout` (optional, whole number): Also time people out for this many minutes
+- `alert` (optional, true/false): Post an alert in the modlog channel (default: no)
+- `exempt_role` (optional, role): This role can mention as many as they want
+- `exempt_channel` (optional, channel): Mentions aren't limited in this channel
+
+<sub>Needs Administrator - Works in servers</sub>
+
 ### /rolecap
 
 Limit how many members can have a role
