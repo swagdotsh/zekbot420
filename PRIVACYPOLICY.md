@@ -45,6 +45,9 @@ Remix is off unless someone with the Manage Server permission turns it on for th
 ### e) Counting
 Counting is off unless someone with the Manage Server permission turns it on. While it's on, zekbot420 stores the current count, the server record, the counting channel's ID, and the user ID, message ID and time of the last number that counted or restarted the count. It doesn't keep a history of who counted.
 
+### f) Creator alerts
+When someone with the Manage Server permission adds an alert with `/alerts add` or in the dashboard, zekbot420 stores the server, channel and role IDs for it, its custom message if it has one, the Twitch, YouTube or SoundCloud creator's ID and name, and the IDs and times of the latest streams, videos or tracks it saw. Only the creator's name or ID, and the IDs or links of what they posted, are sent to Twitch, YouTube or SoundCloud. Removing the alert deletes this, and so does deleting the channel it posts in or removing the bot from the server while the bot is online.
+
 ## 3. How We Use Data  
 Collected data is used to:  
 - Execute bot commands  
@@ -77,6 +80,9 @@ zekbot420 uses the following third-party services:
 - yt-dlp (Downloading + music playing features)
 - Fortnite-API.com (Fortnite player stats)
 - R6Data.eu (Tom Clancy's Rainbow Six Siege player stats)
+- Twitch (stream alerts and channel lookups)
+- YouTube (stream and video alerts)
+- SoundCloud (track alerts)
   
 Their respective privacy policies apply.  
   

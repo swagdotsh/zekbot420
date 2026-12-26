@@ -75,6 +75,11 @@ const SECTIONS = [
         commands: ['social'],
     },
     {
+        title: 'Creator alerts',
+        intro: 'Posts in a channel when someone goes live on Twitch or YouTube, or posts a YouTube video (Shorts aren\'t included) or SoundCloud track. Twitch is checked every minute, YouTube every 5 and SoundCloud every 15, but YouTube\'s feeds can be about 15 minutes behind. Each server can have up to 25 alerts, and each one can have its own message, set with `/alerts message` or in the dashboard. Placeholders like `{creator}`, `{title}` and `{link}` are filled in (`{category}` is the Twitch category or SoundCloud genre); the role is pinged at the start unless the message has `{role}` somewhere else. Twitch needs `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in the bot\'s `.env`, and YouTube streams need `YOUTUBE_API_KEY`. YouTube videos and SoundCloud work without a key, but SoundCloud needs `yt-dlp`.',
+        commands: ['alerts'],
+    },
+    {
         title: 'Video downloads',
         intro: 'Off until someone with Manage Server runs `/setup downloads` or turns it on in the dashboard. Works for YouTube, TikTok, X and most other video sites, up to 4 minutes; videos too big for the server\'s upload limit are compressed.',
         commands: ['download'],
